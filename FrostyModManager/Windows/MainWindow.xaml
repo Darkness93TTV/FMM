@@ -419,9 +419,16 @@
                             Margin="4,0,0,0"
                             Click="twitchLinkButton_Click"
                             ToolTip="Open Darkness93_TTV on Twitch">
-                        <TextBlock Text="TwitchLink"
-                                   Margin="4,0,4,2"
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="/FrostyModManager;component/Images/Darkness93.png"
+                                   Width="16"
+                                   Height="16"
+                                   Margin="4,0,0,0"
                                    VerticalAlignment="Center" />
+                            <TextBlock Text="TwitchLink"
+                                       Margin="4,0,4,2"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                 </StackPanel>
             </Grid>

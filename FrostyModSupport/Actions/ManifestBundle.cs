@@ -35,7 +35,7 @@ namespace Frosty.ModSupport
                         List<Sha1> sha1s = new List<Sha1>();
 #endif
 
-                        ManifestBundleInfo manifestBundle = fs.GetManifestBundle(bundle.Name);
+                        ManifestBundleInfo manifestBundle = parent.GetManifestBundleFast(bundle.Name);
                         ManifestFileInfo bundleFile = null;
                         DbObject bundleObj = null;
 
@@ -64,7 +64,7 @@ namespace Frosty.ModSupport
                                 int catFileHash = Fnv1.HashString(catFile.ToLower());
 
                                 Dictionary<uint, CatResourceEntry> casList = parent.resources[catFileHash][fi.file.CasIndex];
-                                List<uint> offsets = casList.Keys.ToList();
+                                List<uint> offsets = parent.GetCasOffsets(casList);
 
                                 uint totalSize = 0;
                                 uint offset = fi.offset;

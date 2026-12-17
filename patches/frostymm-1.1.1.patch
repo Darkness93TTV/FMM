@@ -1,5 +1,5 @@
 diff --git a/FrostyModManager/FrostyModManager.csproj b/FrostyModManager/FrostyModManager.csproj
-index 9267e34..8ddd074 100644
+index 9267e34..9dec1b9 100644
 --- a/FrostyModManager/FrostyModManager.csproj
 +++ b/FrostyModManager/FrostyModManager.csproj
 @@ -117,6 +117,10 @@
@@ -23,6 +23,14 @@ index 9267e34..8ddd074 100644
      <Compile Include="Windows\ConfigWindow.xaml.cs">
        <DependentUpon>ConfigWindow.xaml</DependentUpon>
      </Compile>
+@@ -257,6 +264,7 @@
+   </ItemGroup>
+   <ItemGroup>
+     <Resource Include="Images\Remove.png" />
++    <Resource Include="Images\Darkness93.png" />
+   </ItemGroup>
+   <ItemGroup>
+     <Resource Include="Images\Down.png" />
 diff --git a/FrostyModManager/FrostyPack.cs b/FrostyModManager/FrostyPack.cs
 index 46801b0..e0edc1c 100644
 --- a/FrostyModManager/FrostyPack.cs
@@ -81,6 +89,177 @@ index 46801b0..e0edc1c 100644
          public void MoveModsUp(dynamic mods)
          {
              List<int> indices = new List<int>(mods.Count);
+diff --git a/FrostyModManager/Images/Darkness93.png b/FrostyModManager/Images/Darkness93.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce4865b45c64ac2c5d2643f94b1c400e7a8c1015
+GIT binary patch
+literal 8378
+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
+Qe*gdg07*qoM6N<$f*mKyIsgCw
+
+literal 0
+HcmV?d00001
+
 diff --git a/FrostyModManager/Properties/AssemblyInfo.cs b/FrostyModManager/Properties/AssemblyInfo.cs
 index e738a56..fb51624 100644
 --- a/FrostyModManager/Properties/AssemblyInfo.cs
@@ -190,10 +369,10 @@ index 0000000..03ac788
 +    }
 +}
 diff --git a/FrostyModManager/Windows/MainWindow.xaml b/FrostyModManager/Windows/MainWindow.xaml
-index a0db3c5..6f2de73 100644
+index a0db3c5..fc72269 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml
 +++ b/FrostyModManager/Windows/MainWindow.xaml
-@@ -400,6 +400,30 @@
+@@ -400,6 +400,37 @@
                                  DockPanel.Dock="Left" />
                      </DockPanel>
                  </Border>
@@ -216,15 +395,22 @@ index a0db3c5..6f2de73 100644
 +                            Margin="4,0,0,0"
 +                            Click="twitchLinkButton_Click"
 +                            ToolTip="Open Darkness93_TTV on Twitch">
-+                        <TextBlock Text="TwitchLink"
-+                                   Margin="4,0,4,2"
++                        <StackPanel Orientation="Horizontal">
++                            <Image Source="/FrostyModManager;component/Images/Darkness93.png"
++                                   Width="16"
++                                   Height="16"
++                                   Margin="4,0,0,0"
 +                                   VerticalAlignment="Center" />
++                            <TextBlock Text="TwitchLink"
++                                       Margin="4,0,4,2"
++                                       VerticalAlignment="Center" />
++                        </StackPanel>
 +                    </Button>
 +                </StackPanel>
              </Grid>
  
              <!-- Main Content -->
-@@ -1387,6 +1411,36 @@
+@@ -1387,6 +1418,36 @@
                                                          <Image Source="/FrostyModManager;component/Images/Remove.png"
                                                                 Margin="0,0,2,0" />
                                                      </Button>
@@ -261,7 +447,7 @@ index a0db3c5..6f2de73 100644
                                                  </StackPanel>
                                              </Border>
  
-@@ -1428,7 +1482,25 @@
+@@ -1428,7 +1489,25 @@
                                               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                               SelectionChanged="appliedModsList_SelectionChanged"
                                               SelectionMode="Extended"
@@ -287,7 +473,7 @@ index a0db3c5..6f2de73 100644
                                          <ListBox.ItemTemplate>
                                              <DataTemplate>
                                                  <Grid>
-@@ -1462,6 +1534,8 @@
+@@ -1462,6 +1541,8 @@
                                                     BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                                  <Setter Property="DockPanel.Dock"
                                                          Value="Top" />
@@ -518,8 +704,30 @@ index 05bff42..648a402 100644
          private void updateAppliedModButtons()
          {
              if (appliedModsList.SelectedItem != null)
+diff --git a/FrostyModSupport/Actions/ManifestBundle.cs b/FrostyModSupport/Actions/ManifestBundle.cs
+index 5b06199..30ea0bb 100644
+--- a/FrostyModSupport/Actions/ManifestBundle.cs
++++ b/FrostyModSupport/Actions/ManifestBundle.cs
+@@ -35,7 +35,7 @@ namespace Frosty.ModSupport
+                         List<Sha1> sha1s = new List<Sha1>();
+ #endif
+ 
+-                        ManifestBundleInfo manifestBundle = fs.GetManifestBundle(bundle.Name);
++                        ManifestBundleInfo manifestBundle = parent.GetManifestBundleFast(bundle.Name);
+                         ManifestFileInfo bundleFile = null;
+                         DbObject bundleObj = null;
+ 
+@@ -64,7 +64,7 @@ namespace Frosty.ModSupport
+                                 int catFileHash = Fnv1.HashString(catFile.ToLower());
+ 
+                                 Dictionary<uint, CatResourceEntry> casList = parent.resources[catFileHash][fi.file.CasIndex];
+-                                List<uint> offsets = casList.Keys.ToList();
++                                List<uint> offsets = parent.GetCasOffsets(casList);
+ 
+                                 uint totalSize = 0;
+                                 uint offset = fi.offset;
 diff --git a/FrostyModSupport/FrostyModExecutor.cs b/FrostyModSupport/FrostyModExecutor.cs
-index 16de971..ead33ca 100644
+index 16de971..848f3b8 100644
 --- a/FrostyModSupport/FrostyModExecutor.cs
 +++ b/FrostyModSupport/FrostyModExecutor.cs
 @@ -1,6 +1,7 @@
@@ -530,7 +738,92 @@ index 16de971..ead33ca 100644
  using Frosty.Hash;
  using FrostySdk;
  using FrostySdk.Interfaces;
-@@ -1048,12 +1049,13 @@ namespace Frosty.ModSupport
+@@ -234,6 +235,84 @@ namespace Frosty.ModSupport
+             return resources;
+         }
+ 
++        // ---- lookup acceleration (the manifest lists are scanned linearly by FileSystem) ----
++        private Dictionary<int, ManifestBundleInfo> manifestBundleIndex;
++        private Dictionary<Guid, ManifestChunkInfo> manifestChunkIndex;
++        private readonly ConcurrentDictionary<Dictionary<uint, CatResourceEntry>, List<uint>> casOffsetCache = new ConcurrentDictionary<Dictionary<uint, CatResourceEntry>, List<uint>>();
++
++        // Builds hash tables over the manifest so each lookup is O(1) instead of a scan over every
++        // bundle/chunk in the game. The first entry for a key wins, exactly like the linear search.
++        private void BuildManifestIndexes()
++        {
++            try
++            {
++                var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
++                var bundles = typeof(FileSystem).GetField("manifestBundles", flags)?.GetValue(fs) as List<ManifestBundleInfo>;
++                var chunks = typeof(FileSystem).GetField("manifestChunks", flags)?.GetValue(fs) as List<ManifestChunkInfo>;
++
++                if (bundles != null)
++                {
++                    Dictionary<int, ManifestBundleInfo> index = new Dictionary<int, ManifestBundleInfo>(bundles.Count);
++                    foreach (ManifestBundleInfo bi in bundles)
++                        if (!index.ContainsKey(bi.hash))
++                            index.Add(bi.hash, bi);
++                    manifestBundleIndex = index;
++                }
++
++                if (chunks != null)
++                {
++                    Dictionary<Guid, ManifestChunkInfo> index = new Dictionary<Guid, ManifestChunkInfo>(chunks.Count);
++                    foreach (ManifestChunkInfo ci in chunks)
++                        if (!index.ContainsKey(ci.guid))
++                            index.Add(ci.guid, ci);
++                    manifestChunkIndex = index;
++                }
++            }
++            catch
++            {
++                // fall back to the normal (slower) lookups
++                manifestBundleIndex = null;
++                manifestChunkIndex = null;
++            }
++        }
++
++        private ManifestBundleInfo GetManifestBundleFast(string name)
++        {
++            Dictionary<int, ManifestBundleInfo> index = manifestBundleIndex;
++            if (index != null)
++            {
++                int hash;
++                if (name.Length != 8 || !int.TryParse(name, System.Globalization.NumberStyles.HexNumber, null, out hash))
++                    hash = Fnv1.HashString(name);
++
++                if (index.TryGetValue(hash, out ManifestBundleInfo found))
++                    return found;
++            }
++            return fs.GetManifestBundle(name);
++        }
++
++        private ManifestChunkInfo GetManifestChunkFast(Guid id)
++        {
++            Dictionary<Guid, ManifestChunkInfo> index = manifestChunkIndex;
++            if (index != null && index.TryGetValue(id, out ManifestChunkInfo found))
++                return found;
++            return fs.GetManifestChunk(id);
++        }
++
++        // the offsets of a cas file's entries in file order, computed once per cas instead of per lookup
++        private List<uint> GetCasOffsets(Dictionary<uint, CatResourceEntry> casList)
++        {
++            return casOffsetCache.GetOrAdd(casList, list => list.Keys.ToList());
++        }
++
++        private Stopwatch phaseWatch = Stopwatch.StartNew();
++        private void LogPhase(string phase)
++        {
++            string message = $"[{phaseWatch.Elapsed.TotalSeconds:F1}s] {phase}";
++            Logger.Log(message);
++            App.Logger.Log(message);
++        }
++
+         private void ReportProgress(int current, int total)
+         {
+             if (total > 0)
+@@ -1048,12 +1127,13 @@ namespace Frosty.ModSupport
              Logger.Log("Loading Mods");
  
              bool needsModding = false;
@@ -545,10 +838,13 @@ index 16de971..ead33ca 100644
  
                  // check if the mod data needs recreating
                  // ie. mod change or patch
-@@ -1067,6 +1069,14 @@ namespace Frosty.ModSupport
+@@ -1065,19 +1145,38 @@ namespace Frosty.ModSupport
+             if (needsModding)
+             {
                  cancelToken.ThrowIfCancellationRequested();
-                 Logger.Log("Initializing Resources");
- 
+-                Logger.Log("Initializing Resources");
++                LogPhase("Initializing Resources");
++
 +                // Use the whole machine for the rebuild: start the worker pool at one thread per
 +                // logical core (avoids the slow thread ramp-up) and keep the garbage collector
 +                // from stopping the world while large mod data is held in memory. Both scale
@@ -556,13 +852,53 @@ index 16de971..ead33ca 100644
 +                ThreadPool.GetMinThreads(out int minWorkerThreads, out int minCompletionThreads);
 +                ThreadPool.SetMinThreads(Math.Max(minWorkerThreads, Environment.ProcessorCount), minCompletionThreads);
 +                try { System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; } catch { }
-+
+ 
                  if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
                  {
++                    // read every cas.cat in parallel, then add the results in the original order
++                    List<string> catFiles = new List<string>();
                      foreach (string catalogName in fs.Catalogs)
-@@ -1096,34 +1106,54 @@ namespace Frosty.ModSupport
-                 Logger.Log("Loading Mods");
-                 App.Logger.Log("Loading Mods");
+                     {
+-                        Dictionary<int, Dictionary<uint, CatResourceEntry>> entries = LoadCatalog("native_data/" + catalogName + "/cas.cat", out int hash);
+-                        if (entries != null)
+-                            resources.Add(hash, entries);
++                        catFiles.Add("native_data/" + catalogName + "/cas.cat");
++                        catFiles.Add("native_patch/" + catalogName + "/cas.cat");
++                    }
+ 
+-                        entries = LoadCatalog("native_patch/" + catalogName + "/cas.cat", out hash);
+-                        if (entries != null)
+-                            resources.Add(hash, entries);
++                    Dictionary<int, Dictionary<uint, CatResourceEntry>>[] loadedCats = new Dictionary<int, Dictionary<uint, CatResourceEntry>>[catFiles.Count];
++                    int[] loadedCatHashes = new int[catFiles.Count];
++                    Parallel.For(0, catFiles.Count, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
++                    {
++                        loadedCats[i] = LoadCatalog(catFiles[i], out int catHash);
++                        loadedCatHashes[i] = catHash;
++                    });
++
++                    for (int i = 0; i < catFiles.Count; i++)
++                    {
++                        if (loadedCats[i] != null)
++                            resources.Add(loadedCatHashes[i], loadedCats[i]);
+                     }
+                 }
+ 
+@@ -1086,50 +1185,68 @@ namespace Frosty.ModSupport
+                 rm.Initialize();
+ 
+                 cancelToken.ThrowIfCancellationRequested();
+-                Logger.Log("Loading " + ProfilesLibrary.CacheName + ".cache");
++                LogPhase("Loading " + ProfilesLibrary.CacheName + ".cache");
+ 
+                 am = new AssetManager(fs, rm);
+                 am.SetLogger(logger);
+                 am.Initialize(additionalStartup: false);
+ 
+                 cancelToken.ThrowIfCancellationRequested();
+-                Logger.Log("Loading Mods");
+-                App.Logger.Log("Loading Mods");
++                LogPhase("Loading Mods");
  
 -                // Get Full Modlist
 -                List<FrostyMod> modList = new List<FrostyMod>();
@@ -626,7 +962,111 @@ index 16de971..ead33ca 100644
                      }
                      ReportProgress(currentMod++, modList.Count);
                  }
-@@ -1771,7 +1801,7 @@ namespace Frosty.ModSupport
+                 
+-                Logger.Log("Applying Handlers");
+-                App.Logger.Log("Applying Handlers");
++                LogPhase("Applying Handlers");
+ 
+                 // apply handlers
+                 RuntimeResources runtimeResources = new RuntimeResources();
+@@ -1156,8 +1273,7 @@ namespace Frosty.ModSupport
+                 ProcessModResources(runtimeResources);
+ 
+                 cancelToken.ThrowIfCancellationRequested();
+-                Logger.Log("Cleaning Up ModData");
+-                App.Logger.Log("Cleaning Up ModData");
++                LogPhase("Cleaning Up ModData");
+ 
+                 List<SymLinkStruct> cmdArgs = new List<SymLinkStruct>();
+                 bool newInstallation = false;
+@@ -1301,8 +1417,7 @@ namespace Frosty.ModSupport
+ 
+                 // modify tocs and sbs
+                 cancelToken.ThrowIfCancellationRequested();
+-                Logger.Log("Applying Mods");
+-                App.Logger.Log("Applying Mods");
++                LogPhase("Applying Mods");
+ 
+                 cmdArgs.Clear();
+ 
+@@ -1458,13 +1573,15 @@ namespace Frosty.ModSupport
+                             fs.AddManifestBundle(new ManifestBundleInfo() { hash = Fnv1.HashString(bundleName) });
+                     }
+                     
++                    BuildManifestIndexes();
++
+                     Dictionary<string, List<ModBundleInfo>> tasks = new Dictionary<string, List<ModBundleInfo>>();
+                     foreach (ModBundleInfo bundle in modifiedBundles.Values)
+                     {
+                         if (bundle.Name.Equals(chunksBundleHash))
+                             continue;
+ 
+-                        ManifestBundleInfo manifestBundle = fs.GetManifestBundle(bundle.Name);
++                        ManifestBundleInfo manifestBundle = GetManifestBundleFast(bundle.Name);
+                         string catalog;
+                         if (manifestBundle.files.Count == 0)
+                         {
+@@ -1481,11 +1598,26 @@ namespace Frosty.ModSupport
+                         tasks[catalog].Add(bundle);
+                     }
+ 
+-                    ReportProgress(0, tasks.Count);
+-                    Parallel.ForEach(tasks.Values, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, task =>
++                    // There are only a handful of catalogs, so one task per catalog leaves most cores idle.
++                    // Bundles are independent of each other, so split each catalog's bundles into slices
++                    // and process the slices in parallel (about four slices per logical core overall).
++                    int totalBundles = 0;
++                    foreach (List<ModBundleInfo> catalogBundles in tasks.Values)
++                        totalBundles += catalogBundles.Count;
++
++                    int sliceSize = Math.Max(8, (totalBundles + (Environment.ProcessorCount * 4) - 1) / (Environment.ProcessorCount * 4));
++                    List<List<ModBundleInfo>> slices = new List<List<ModBundleInfo>>();
++                    foreach (List<ModBundleInfo> catalogBundles in tasks.Values)
++                    {
++                        for (int start = 0; start < catalogBundles.Count; start += sliceSize)
++                            slices.Add(catalogBundles.GetRange(start, Math.Min(sliceSize, catalogBundles.Count - start)));
++                    }
++
++                    ReportProgress(0, slices.Count);
++                    Parallel.ForEach(slices, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, slice =>
+                     {
+-                        actions.Add(new ManifestBundleAction(task, this, cancelToken));
+-                        ReportProgress(actions.Count, tasks.Count);
++                        actions.Add(new ManifestBundleAction(slice, this, cancelToken));
++                        ReportProgress(actions.Count, slices.Count);
+                     });
+ 
+                     foreach (ManifestBundleAction action in actions)
+@@ -1511,7 +1643,7 @@ namespace Frosty.ModSupport
+                         foreach (Guid id in modifiedBundles[chunksBundleHash].Modify.Chunks)
+                         {
+                             ChunkAssetEntry entry = modifiedChunks[id];
+-                            ManifestChunkInfo ci = fs.GetManifestChunk(entry.Id);
++                            ManifestChunkInfo ci = GetManifestChunkFast(entry.Id);
+ 
+                             if (ci != null)
+                             {
+@@ -1623,8 +1755,7 @@ namespace Frosty.ModSupport
+                 // reset threadpool
+                 ThreadPool.SetMaxThreads(workerThreads, completionPortThreads);
+ 
+-                Logger.Log("Writing Archive Data");
+-                App.Logger.Log("Writing Archive Data");
++                LogPhase("Writing Archive Data");
+                 
+                 int totalEntries = casData.GetEntryCount();
+                 int currentEntry = 0;
+@@ -1671,8 +1802,7 @@ namespace Frosty.ModSupport
+                 
+                 cancelToken.ThrowIfCancellationRequested();
+ 
+-                Logger.Log("Writing Manifest");
+-                App.Logger.Log("Writing Manifest");
++                LogPhase("Writing Manifest");
+ 
+                 // finally copy in the left over patch data
+                 CopyFileIfRequired(fs.BasePath + patchPath + "/initfs_win32", modDataPath + patchPath + "/initfs_win32");
+@@ -1771,10 +1901,11 @@ namespace Frosty.ModSupport
                  }
  
                  // create the frosty mod list file
@@ -635,7 +1075,11 @@ index 16de971..ead33ca 100644
  
                  // stopwatch
                  watch.Stop();
-@@ -1845,24 +1875,33 @@ namespace Frosty.ModSupport
++                LogPhase("Done writing ModData");
+                 App.Logger.Log($"Applied Mods in {watch.Elapsed.Minutes}m {watch.Elapsed.Seconds}s");
+             }
+             else
+@@ -1845,24 +1976,33 @@ namespace Frosty.ModSupport
              }
          }
  
@@ -654,14 +1098,14 @@ index 16de971..ead33ca 100644
 -                FrostyMod fmod = new FrostyMod(fi.FullName);
 -                ModInfo modInfo;
 +                FrostyModDetails details = null;
-+
+ 
+-                if (fmod.NewFormat)
 +                using (FrostyModReader reader = new FrostyModReader(new FileStream(fi.FullName, FileMode.Open, FileAccess.Read)))
 +                {
 +                    if (reader.IsValid)
 +                        details = reader.ReadModDetails();
 +                }
- 
--                if (fmod.NewFormat)
++
 +                ModInfo modInfo;
 +                if (details != null)
                  {
@@ -678,7 +1122,7 @@ index 16de971..ead33ca 100644
                          FileName = path
                      };
                  }
-@@ -1894,11 +1933,12 @@ namespace Frosty.ModSupport
+@@ -1894,11 +2034,12 @@ namespace Frosty.ModSupport
                              FileName = path
                          };
                      }
@@ -695,3 +1139,108 @@ index 16de971..ead33ca 100644
          }
  
          private void WriteArchiveData(string catalog, CasDataEntry casDataEntry)
+diff --git a/FrostyPlugin/Sdk/ClassesSdkCreator.cs b/FrostyPlugin/Sdk/ClassesSdkCreator.cs
+index 192f2a3..a0b9ab9 100644
+--- a/FrostyPlugin/Sdk/ClassesSdkCreator.cs
++++ b/FrostyPlugin/Sdk/ClassesSdkCreator.cs
+@@ -1453,16 +1453,49 @@ namespace Frosty.Core.Sdk
+             }
+         }
+ 
++        private static void LogSdkProblem(string message)
++        {
++            try
++            {
++                System.IO.File.AppendAllText("SdkDebug.log", "[" + DateTime.Now + "] " + message + "\r\n");
++            }
++            catch
++            {
++            }
++        }
++
++        // One malformed or missing class (common after a game update changes the type list) must not
++        // abort the whole SDK, so problems are logged and the class is skipped instead.
+         private int ProcessClass(EbxClass pclass, DbObject pobj, List<EbxField> fields, DbObject outList, ref int offset, ref int fieldIndex)
++        {
++            try
++            {
++                return ProcessClassCore(pclass, pobj, fields, outList, ref offset, ref fieldIndex);
++            }
++            catch (Exception ex) when (ex is NullReferenceException || ex is KeyNotFoundException || ex is ArgumentOutOfRangeException || ex is InvalidCastException)
++            {
++                LogSdkProblem("ProcessClass skipped '" + (pclass != null ? pclass.Name : "<null>") + "': " + ex);
++                return offset;
++            }
++        }
++
++        private int ProcessClassCore(EbxClass pclass, DbObject pobj, List<EbxField> fields, DbObject outList, ref int offset, ref int fieldIndex)
+         {
+             string parent = pobj.GetValue<string>("parent");
+             if (parent != "")
+             {
+                 Tuple<EbxClass, DbObject> p = values.Find((Tuple<EbxClass, DbObject> a) => { return a.Item1.Name == parent; });
+-                offset = ProcessClass(p.Item1, p.Item2, fieldMapping[p.Item1.Name], outList, ref offset, ref fieldIndex);
++                if (p != null && fieldMapping.TryGetValue(p.Item1.Name, out List<EbxField> parentFields))
++                {
++                    offset = ProcessClass(p.Item1, p.Item2, parentFields, outList, ref offset, ref fieldIndex);
+ 
+-                if (p.Item1.Name == "DataContainer" && pclass.Name != "Asset")
+-                    pobj.SetValue("isData", true);
++                    if (p.Item1.Name == "DataContainer" && pclass.Name != "Asset")
++                        pobj.SetValue("isData", true);
++                }
++                else
++                {
++                    LogSdkProblem("Class '" + pclass.Name + "' has parent '" + parent + "' that is missing from the dumped types; parent skipped");
++                }
+             }
+ 
+             if (processed.Contains(pclass))
+@@ -1485,6 +1518,8 @@ namespace Frosty.Core.Sdk
+                 classMeta = classMetaList[index] as DbObject;
+ 
+             DbObject origFieldList = pobj.GetValue<DbObject>("fields");
++            if (origFieldList == null)
++                origFieldList = new DbObject(false);
+             DbObject fieldList = new DbObject(false);
+ 
+             if (pclass.DebugType == EbxFieldType.Enum)
+@@ -1536,7 +1571,7 @@ namespace Frosty.Core.Sdk
+                     DbObject fieldObj = new DbObject();
+                     if (classMeta != null)
+                     {
+-                        DbObject fieldMetaList = classMeta.GetValue<DbObject>("fields");
++                        DbObject fieldMetaList = classMeta.GetValue<DbObject>("fields") ?? new DbObject(false);
+                         index = fieldMetaList.FindIndex((object o) => ((DbObject)o).GetValue<string>("name") == field.Name);
+                         if (index != -1)
+                         {
+@@ -1580,7 +1615,7 @@ namespace Frosty.Core.Sdk
+                                 }
+                             }
+ 
+-                            while (offset % values[idx].Item1.Alignment != 0)
++                            while (idx != -1 && offset % values[idx].Item1.Alignment != 0)
+                                 offset++;
+                         }
+                     }
+@@ -1639,7 +1674,10 @@ namespace Frosty.Core.Sdk
+                                 int structOffset = 0;
+                                 int structFieldIndex = 0;
+ 
+-                                offset += ProcessClass(s.Item1, s.Item2, fieldMapping[s.Item1.Name], outList, ref structOffset, ref structFieldIndex);
++                                if (s != null && fieldMapping.TryGetValue(s.Item1.Name, out List<EbxField> structFields))
++                                    offset += ProcessClass(s.Item1, s.Item2, structFields, outList, ref structOffset, ref structFieldIndex);
++                                else
++                                    LogSdkProblem("Field '" + pclass.Name + "." + field.Name + "' uses a struct type that is missing from the dumped types");
+                             }
+                             break;
+                         case EbxFieldType.Pointer: offset += 4; break;
+@@ -1686,7 +1724,7 @@ namespace Frosty.Core.Sdk
+             if (classMeta != null)
+             {
+                 pobj.AddValue("meta", classMeta);
+-                foreach (DbObject fieldMeta in classMeta.GetValue<DbObject>("fields"))
++                foreach (DbObject fieldMeta in classMeta.GetValue<DbObject>("fields") ?? new DbObject(false))
+                 {
+                     if (fieldMeta.GetValue<bool>("added", false))
+                     {

@@ -235,6 +235,84 @@ namespace Frosty.ModSupport
             return resources;
         }
 
+        // ---- lookup acceleration (the manifest lists are scanned linearly by FileSystem) ----
+        private Dictionary<int, ManifestBundleInfo> manifestBundleIndex;
+        private Dictionary<Guid, ManifestChunkInfo> manifestChunkIndex;
+        private readonly ConcurrentDictionary<Dictionary<uint, CatResourceEntry>, List<uint>> casOffsetCache = new ConcurrentDictionary<Dictionary<uint, CatResourceEntry>, List<uint>>();
+
+        // Builds hash tables over the manifest so each lookup is O(1) instead of a scan over every
+        // bundle/chunk in the game. The first entry for a key wins, exactly like the linear search.
+        private void BuildManifestIndexes()
+        {
+            try
+            {
+                var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                var bundles = typeof(FileSystem).GetField("manifestBundles", flags)?.GetValue(fs) as List<ManifestBundleInfo>;
+                var chunks = typeof(FileSystem).GetField("manifestChunks", flags)?.GetValue(fs) as List<ManifestChunkInfo>;
+
+                if (bundles != null)
+                {
+                    Dictionary<int, ManifestBundleInfo> index = new Dictionary<int, ManifestBundleInfo>(bundles.Count);
+                    foreach (ManifestBundleInfo bi in bundles)
+                        if (!index.ContainsKey(bi.hash))
+                            index.Add(bi.hash, bi);
+                    manifestBundleIndex = index;
+                }
+
+                if (chunks != null)
+                {
+                    Dictionary<Guid, ManifestChunkInfo> index = new Dictionary<Guid, ManifestChunkInfo>(chunks.Count);
+                    foreach (ManifestChunkInfo ci in chunks)
+                        if (!index.ContainsKey(ci.guid))
+                            index.Add(ci.guid, ci);
+                    manifestChunkIndex = index;
+                }
+            }
+            catch
+            {
+                // fall back to the normal (slower) lookups
+                manifestBundleIndex = null;
+                manifestChunkIndex = null;
+            }
+        }
+
+        private ManifestBundleInfo GetManifestBundleFast(string name)
+        {
+            Dictionary<int, ManifestBundleInfo> index = manifestBundleIndex;
+            if (index != null)
+            {
+                int hash;
+                if (name.Length != 8 || !int.TryParse(name, System.Globalization.NumberStyles.HexNumber, null, out hash))
+                    hash = Fnv1.HashString(name);
+
+                if (index.TryGetValue(hash, out ManifestBundleInfo found))
+                    return found;
+            }
+            return fs.GetManifestBundle(name);
+        }
+
+        private ManifestChunkInfo GetManifestChunkFast(Guid id)
+        {
+            Dictionary<Guid, ManifestChunkInfo> index = manifestChunkIndex;
+            if (index != null && index.TryGetValue(id, out ManifestChunkInfo found))
+                return found;
+            return fs.GetManifestChunk(id);
+        }
+
+        // the offsets of a cas file's entries in file order, computed once per cas instead of per lookup
+        private List<uint> GetCasOffsets(Dictionary<uint, CatResourceEntry> casList)
+        {
+            return casOffsetCache.GetOrAdd(casList, list => list.Keys.ToList());
+        }
+
+        private Stopwatch phaseWatch = Stopwatch.StartNew();
+        private void LogPhase(string phase)
+        {
+            string message = $"[{phaseWatch.Elapsed.TotalSeconds:F1}s] {phase}";
+            Logger.Log(message);
+            App.Logger.Log(message);
+        }
+
         private void ReportProgress(int current, int total)
         {
             if (total > 0)
@@ -1067,7 +1145,7 @@ namespace Frosty.ModSupport
             if (needsModding)
             {
                 cancelToken.ThrowIfCancellationRequested();
-                Logger.Log("Initializing Resources");
+                LogPhase("Initializing Resources");
 
                 // Use the whole machine for the rebuild: start the worker pool at one thread per
                 // logical core (avoids the slow thread ramp-up) and keep the garbage collector
@@ -1079,15 +1157,26 @@ namespace Frosty.ModSupport
 
                 if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
                 {
+                    // read every cas.cat in parallel, then add the results in the original order
+                    List<string> catFiles = new List<string>();
                     foreach (string catalogName in fs.Catalogs)
                     {
-                        Dictionary<int, Dictionary<uint, CatResourceEntry>> entries = LoadCatalog("native_data/" + catalogName + "/cas.cat", out int hash);
-                        if (entries != null)
-                            resources.Add(hash, entries);
+                        catFiles.Add("native_data/" + catalogName + "/cas.cat");
+                        catFiles.Add("native_patch/" + catalogName + "/cas.cat");
+                    }
 
-                        entries = LoadCatalog("native_patch/" + catalogName + "/cas.cat", out hash);
-                        if (entries != null)
-                            resources.Add(hash, entries);
+                    Dictionary<int, Dictionary<uint, CatResourceEntry>>[] loadedCats = new Dictionary<int, Dictionary<uint, CatResourceEntry>>[catFiles.Count];
+                    int[] loadedCatHashes = new int[catFiles.Count];
+                    Parallel.For(0, catFiles.Count, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
+                    {
+                        loadedCats[i] = LoadCatalog(catFiles[i], out int catHash);
+                        loadedCatHashes[i] = catHash;
+                    });
+
+                    for (int i = 0; i < catFiles.Count; i++)
+                    {
+                        if (loadedCats[i] != null)
+                            resources.Add(loadedCatHashes[i], loadedCats[i]);
                     }
                 }
 
@@ -1096,15 +1185,14 @@ namespace Frosty.ModSupport
                 rm.Initialize();
 
                 cancelToken.ThrowIfCancellationRequested();
-                Logger.Log("Loading " + ProfilesLibrary.CacheName + ".cache");
+                LogPhase("Loading " + ProfilesLibrary.CacheName + ".cache");
 
                 am = new AssetManager(fs, rm);
                 am.SetLogger(logger);
                 am.Initialize(additionalStartup: false);
 
                 cancelToken.ThrowIfCancellationRequested();
-                Logger.Log("Loading Mods");
-                App.Logger.Log("Loading Mods");
+                LogPhase("Loading Mods");
 
                 // Get Full Modlist (loaded in parallel, results kept in mod list order)
                 List<FrostyMod>[] loadedMods = new List<FrostyMod>[modPaths.Length];
@@ -1158,8 +1246,7 @@ namespace Frosty.ModSupport
                     ReportProgress(currentMod++, modList.Count);
                 }
                 
-                Logger.Log("Applying Handlers");
-                App.Logger.Log("Applying Handlers");
+                LogPhase("Applying Handlers");
 
                 // apply handlers
                 RuntimeResources runtimeResources = new RuntimeResources();
@@ -1186,8 +1273,7 @@ namespace Frosty.ModSupport
                 ProcessModResources(runtimeResources);
 
                 cancelToken.ThrowIfCancellationRequested();
-                Logger.Log("Cleaning Up ModData");
-                App.Logger.Log("Cleaning Up ModData");
+                LogPhase("Cleaning Up ModData");
 
                 List<SymLinkStruct> cmdArgs = new List<SymLinkStruct>();
                 bool newInstallation = false;
@@ -1331,8 +1417,7 @@ namespace Frosty.ModSupport
 
                 // modify tocs and sbs
                 cancelToken.ThrowIfCancellationRequested();
-                Logger.Log("Applying Mods");
-                App.Logger.Log("Applying Mods");
+                LogPhase("Applying Mods");
 
                 cmdArgs.Clear();
 
@@ -1488,13 +1573,15 @@ namespace Frosty.ModSupport
                             fs.AddManifestBundle(new ManifestBundleInfo() { hash = Fnv1.HashString(bundleName) });
                     }
                     
+                    BuildManifestIndexes();
+
                     Dictionary<string, List<ModBundleInfo>> tasks = new Dictionary<string, List<ModBundleInfo>>();
                     foreach (ModBundleInfo bundle in modifiedBundles.Values)
                     {
                         if (bundle.Name.Equals(chunksBundleHash))
                             continue;
 
-                        ManifestBundleInfo manifestBundle = fs.GetManifestBundle(bundle.Name);
+                        ManifestBundleInfo manifestBundle = GetManifestBundleFast(bundle.Name);
                         string catalog;
                         if (manifestBundle.files.Count == 0)
                         {
@@ -1511,11 +1598,26 @@ namespace Frosty.ModSupport
                         tasks[catalog].Add(bundle);
                     }
 
-                    ReportProgress(0, tasks.Count);
-                    Parallel.ForEach(tasks.Values, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, task =>
+                    // There are only a handful of catalogs, so one task per catalog leaves most cores idle.
+                    // Bundles are independent of each other, so split each catalog's bundles into slices
+                    // and process the slices in parallel (about four slices per logical core overall).
+                    int totalBundles = 0;
+                    foreach (List<ModBundleInfo> catalogBundles in tasks.Values)
+                        totalBundles += catalogBundles.Count;
+
+                    int sliceSize = Math.Max(8, (totalBundles + (Environment.ProcessorCount * 4) - 1) / (Environment.ProcessorCount * 4));
+                    List<List<ModBundleInfo>> slices = new List<List<ModBundleInfo>>();
+                    foreach (List<ModBundleInfo> catalogBundles in tasks.Values)
                     {
-                        actions.Add(new ManifestBundleAction(task, this, cancelToken));
-                        ReportProgress(actions.Count, tasks.Count);
+                        for (int start = 0; start < catalogBundles.Count; start += sliceSize)
+                            slices.Add(catalogBundles.GetRange(start, Math.Min(sliceSize, catalogBundles.Count - start)));
+                    }
+
+                    ReportProgress(0, slices.Count);
+                    Parallel.ForEach(slices, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, slice =>
+                    {
+                        actions.Add(new ManifestBundleAction(slice, this, cancelToken));
+                        ReportProgress(actions.Count, slices.Count);
                     });
 
                     foreach (ManifestBundleAction action in actions)
@@ -1541,7 +1643,7 @@ namespace Frosty.ModSupport
                         foreach (Guid id in modifiedBundles[chunksBundleHash].Modify.Chunks)
                         {
                             ChunkAssetEntry entry = modifiedChunks[id];
-                            ManifestChunkInfo ci = fs.GetManifestChunk(entry.Id);
+                            ManifestChunkInfo ci = GetManifestChunkFast(entry.Id);
 
                             if (ci != null)
                             {
@@ -1653,8 +1755,7 @@ namespace Frosty.ModSupport
                 // reset threadpool
                 ThreadPool.SetMaxThreads(workerThreads, completionPortThreads);
 
-                Logger.Log("Writing Archive Data");
-                App.Logger.Log("Writing Archive Data");
+                LogPhase("Writing Archive Data");
                 
                 int totalEntries = casData.GetEntryCount();
                 int currentEntry = 0;
@@ -1701,8 +1802,7 @@ namespace Frosty.ModSupport
                 
                 cancelToken.ThrowIfCancellationRequested();
 
-                Logger.Log("Writing Manifest");
-                App.Logger.Log("Writing Manifest");
+                LogPhase("Writing Manifest");
 
                 // finally copy in the left over patch data
                 CopyFileIfRequired(fs.BasePath + patchPath + "/initfs_win32", modDataPath + patchPath + "/initfs_win32");
@@ -1805,6 +1905,7 @@ namespace Frosty.ModSupport
 
                 // stopwatch
                 watch.Stop();
+                LogPhase("Done writing ModData");
                 App.Logger.Log($"Applied Mods in {watch.Elapsed.Minutes}m {watch.Elapsed.Seconds}s");
             }
             else

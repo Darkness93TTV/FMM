@@ -1453,16 +1453,49 @@ namespace Frosty.Core.Sdk
             }
         }
 
+        private static void LogSdkProblem(string message)
+        {
+            try
+            {
+                System.IO.File.AppendAllText("SdkDebug.log", "[" + DateTime.Now + "] " + message + "\r\n");
+            }
+            catch
+            {
+            }
+        }
+
+        // One malformed or missing class (common after a game update changes the type list) must not
+        // abort the whole SDK, so problems are logged and the class is skipped instead.
         private int ProcessClass(EbxClass pclass, DbObject pobj, List<EbxField> fields, DbObject outList, ref int offset, ref int fieldIndex)
+        {
+            try
+            {
+                return ProcessClassCore(pclass, pobj, fields, outList, ref offset, ref fieldIndex);
+            }
+            catch (Exception ex) when (ex is NullReferenceException || ex is KeyNotFoundException || ex is ArgumentOutOfRangeException || ex is InvalidCastException)
+            {
+                LogSdkProblem("ProcessClass skipped '" + (pclass != null ? pclass.Name : "<null>") + "': " + ex);
+                return offset;
+            }
+        }
+
+        private int ProcessClassCore(EbxClass pclass, DbObject pobj, List<EbxField> fields, DbObject outList, ref int offset, ref int fieldIndex)
         {
             string parent = pobj.GetValue<string>("parent");
             if (parent != "")
             {
                 Tuple<EbxClass, DbObject> p = values.Find((Tuple<EbxClass, DbObject> a) => { return a.Item1.Name == parent; });
-                offset = ProcessClass(p.Item1, p.Item2, fieldMapping[p.Item1.Name], outList, ref offset, ref fieldIndex);
+                if (p != null && fieldMapping.TryGetValue(p.Item1.Name, out List<EbxField> parentFields))
+                {
+                    offset = ProcessClass(p.Item1, p.Item2, parentFields, outList, ref offset, ref fieldIndex);
 
-                if (p.Item1.Name == "DataContainer" && pclass.Name != "Asset")
-                    pobj.SetValue("isData", true);
+                    if (p.Item1.Name == "DataContainer" && pclass.Name != "Asset")
+                        pobj.SetValue("isData", true);
+                }
+                else
+                {
+                    LogSdkProblem("Class '" + pclass.Name + "' has parent '" + parent + "' that is missing from the dumped types; parent skipped");
+                }
             }
 
             if (processed.Contains(pclass))
@@ -1485,6 +1518,8 @@ namespace Frosty.Core.Sdk
                 classMeta = classMetaList[index] as DbObject;
 
             DbObject origFieldList = pobj.GetValue<DbObject>("fields");
+            if (origFieldList == null)
+                origFieldList = new DbObject(false);
             DbObject fieldList = new DbObject(false);
 
             if (pclass.DebugType == EbxFieldType.Enum)
@@ -1536,7 +1571,7 @@ namespace Frosty.Core.Sdk
                     DbObject fieldObj = new DbObject();
                     if (classMeta != null)
                     {
-                        DbObject fieldMetaList = classMeta.GetValue<DbObject>("fields");
+                        DbObject fieldMetaList = classMeta.GetValue<DbObject>("fields") ?? new DbObject(false);
                         index = fieldMetaList.FindIndex((object o) => ((DbObject)o).GetValue<string>("name") == field.Name);
                         if (index != -1)
                         {
@@ -1580,7 +1615,7 @@ namespace Frosty.Core.Sdk
                                 }
                             }
 
-                            while (offset % values[idx].Item1.Alignment != 0)
+                            while (idx != -1 && offset % values[idx].Item1.Alignment != 0)
                                 offset++;
                         }
                     }
@@ -1639,7 +1674,10 @@ namespace Frosty.Core.Sdk
                                 int structOffset = 0;
                                 int structFieldIndex = 0;
 
-                                offset += ProcessClass(s.Item1, s.Item2, fieldMapping[s.Item1.Name], outList, ref structOffset, ref structFieldIndex);
+                                if (s != null && fieldMapping.TryGetValue(s.Item1.Name, out List<EbxField> structFields))
+                                    offset += ProcessClass(s.Item1, s.Item2, structFields, outList, ref structOffset, ref structFieldIndex);
+                                else
+                                    LogSdkProblem("Field '" + pclass.Name + "." + field.Name + "' uses a struct type that is missing from the dumped types");
                             }
                             break;
                         case EbxFieldType.Pointer: offset += 4; break;
@@ -1686,7 +1724,7 @@ namespace Frosty.Core.Sdk
             if (classMeta != null)
             {
                 pobj.AddValue("meta", classMeta);
-                foreach (DbObject fieldMeta in classMeta.GetValue<DbObject>("fields"))
+                foreach (DbObject fieldMeta in classMeta.GetValue<DbObject>("fields") ?? new DbObject(false))
                 {
                     if (fieldMeta.GetValue<bool>("added", false))
                     {

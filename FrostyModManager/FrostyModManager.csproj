@@ -264,6 +264,7 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Images\Remove.png" />
+    <Resource Include="Images\Darkness93.png" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Images\Down.png" />
