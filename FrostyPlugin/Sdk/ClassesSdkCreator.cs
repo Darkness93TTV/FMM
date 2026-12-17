@@ -1474,7 +1474,7 @@ namespace Frosty.Core.Sdk
             }
             catch (Exception ex) when (ex is NullReferenceException || ex is KeyNotFoundException || ex is ArgumentOutOfRangeException || ex is InvalidCastException)
             {
-                LogSdkProblem("ProcessClass skipped '" + (pclass != null ? pclass.Name : "<null>") + "': " + ex);
+                LogSdkProblem("ProcessClass skipped '" + pclass.Name + "': " + ex);
                 return offset;
             }
         }

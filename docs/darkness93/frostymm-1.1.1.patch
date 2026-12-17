@@ -1140,7 +1140,7 @@ index 16de971..848f3b8 100644
  
          private void WriteArchiveData(string catalog, CasDataEntry casDataEntry)
 diff --git a/FrostyPlugin/Sdk/ClassesSdkCreator.cs b/FrostyPlugin/Sdk/ClassesSdkCreator.cs
-index 192f2a3..a0b9ab9 100644
+index 192f2a3..0eec363 100644
 --- a/FrostyPlugin/Sdk/ClassesSdkCreator.cs
 +++ b/FrostyPlugin/Sdk/ClassesSdkCreator.cs
 @@ -1453,16 +1453,49 @@ namespace Frosty.Core.Sdk
@@ -1168,7 +1168,7 @@ index 192f2a3..a0b9ab9 100644
 +            }
 +            catch (Exception ex) when (ex is NullReferenceException || ex is KeyNotFoundException || ex is ArgumentOutOfRangeException || ex is InvalidCastException)
 +            {
-+                LogSdkProblem("ProcessClass skipped '" + (pclass != null ? pclass.Name : "<null>") + "': " + ex);
++                LogSdkProblem("ProcessClass skipped '" + pclass.Name + "': " + ex);
 +                return offset;
 +            }
 +        }
