@@ -1106,8 +1106,7 @@ namespace Frosty.ModSupport
                 Logger.Log("Loading Mods");
                 App.Logger.Log("Loading Mods");
 
-                // Get Full Modlist (loaded in parallel, results kept in mod list order;
-                // images are not needed here so they are not decoded)
+                // Get Full Modlist (loaded in parallel, results kept in mod list order)
                 List<FrostyMod>[] loadedMods = new List<FrostyMod>[modPaths.Length];
                 Parallel.For(0, modPaths.Length, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, index =>
                 {
@@ -1115,7 +1114,7 @@ namespace Frosty.ModSupport
                     List<FrostyMod> loaded = new List<FrostyMod>();
 
                     if (fi.Extension == ".fbmod")
-                        loaded.Add(new FrostyMod(fi.FullName, false));
+                        loaded.Add(new FrostyMod(fi.FullName));
 
                     else if (fi.Extension == ".fbcollection")
                     {
@@ -1135,13 +1134,26 @@ namespace Frosty.ModSupport
                 foreach (FrostyMod mod in modList)
                 {
                     Logger.Log($"Loading Mods ({mod.ModDetails?.Title ?? mod.Filename.Replace(".fbmod", "")})");
-                    if (mod.NewFormat)
+                    try
                     {
-                        ProcessModResources(mod);
+                        if (mod.NewFormat)
+                        {
+                            ProcessModResources(mod);
+                        }
+                        else
+                        {
+                            ProcessLegacyModResources(mod.Path);
+                        }
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        ProcessLegacyModResources(mod.Path);
+                        // surface the real cause (parallel loops hide it inside an AggregateException)
+                        string modName = mod.ModDetails?.Title ?? mod.Filename;
+                        string detail = ex is AggregateException aggregate ? aggregate.Flatten().ToString() : ex.ToString();
+                        string message = $"Failed to apply mod '{modName}' ({mod.Filename}):\r\n{detail}";
+                        try { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "launch-error.log"), $"[{DateTime.Now}] {message}\r\n\r\n"); } catch { }
+                        App.Logger.Log(message);
+                        throw new InvalidOperationException(message, ex);
                     }
                     ReportProgress(currentMod++, modList.Count);
                 }

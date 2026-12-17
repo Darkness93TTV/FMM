@@ -519,7 +519,7 @@ index 05bff42..648a402 100644
          {
              if (appliedModsList.SelectedItem != null)
 diff --git a/FrostyModSupport/FrostyModExecutor.cs b/FrostyModSupport/FrostyModExecutor.cs
-index 16de971..b805f4d 100644
+index 16de971..ead33ca 100644
 --- a/FrostyModSupport/FrostyModExecutor.cs
 +++ b/FrostyModSupport/FrostyModExecutor.cs
 @@ -1,6 +1,7 @@
@@ -560,15 +560,14 @@ index 16de971..b805f4d 100644
                  if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
                  {
                      foreach (string catalogName in fs.Catalogs)
-@@ -1096,21 +1106,29 @@ namespace Frosty.ModSupport
+@@ -1096,34 +1106,54 @@ namespace Frosty.ModSupport
                  Logger.Log("Loading Mods");
                  App.Logger.Log("Loading Mods");
  
 -                // Get Full Modlist
 -                List<FrostyMod> modList = new List<FrostyMod>();
 -                foreach (string path in modPaths)
-+                // Get Full Modlist (loaded in parallel, results kept in mod list order;
-+                // images are not needed here so they are not decoded)
++                // Get Full Modlist (loaded in parallel, results kept in mod list order)
 +                List<FrostyMod>[] loadedMods = new List<FrostyMod>[modPaths.Length];
 +                Parallel.For(0, modPaths.Length, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, index =>
                  {
@@ -578,7 +577,7 @@ index 16de971..b805f4d 100644
  
                      if (fi.Extension == ".fbmod")
 -                        modList.Add(new FrostyMod(fi.FullName));
-+                        loaded.Add(new FrostyMod(fi.FullName, false));
++                        loaded.Add(new FrostyMod(fi.FullName));
  
                      else if (fi.Extension == ".fbcollection")
                      {
@@ -597,7 +596,37 @@ index 16de971..b805f4d 100644
  
                  // Load Mod Resources
                  int currentMod = 0;
-@@ -1771,7 +1789,7 @@ namespace Frosty.ModSupport
+                 foreach (FrostyMod mod in modList)
+                 {
+                     Logger.Log($"Loading Mods ({mod.ModDetails?.Title ?? mod.Filename.Replace(".fbmod", "")})");
+-                    if (mod.NewFormat)
++                    try
+                     {
+-                        ProcessModResources(mod);
++                        if (mod.NewFormat)
++                        {
++                            ProcessModResources(mod);
++                        }
++                        else
++                        {
++                            ProcessLegacyModResources(mod.Path);
++                        }
+                     }
+-                    else
++                    catch (Exception ex)
+                     {
+-                        ProcessLegacyModResources(mod.Path);
++                        // surface the real cause (parallel loops hide it inside an AggregateException)
++                        string modName = mod.ModDetails?.Title ?? mod.Filename;
++                        string detail = ex is AggregateException aggregate ? aggregate.Flatten().ToString() : ex.ToString();
++                        string message = $"Failed to apply mod '{modName}' ({mod.Filename}):\r\n{detail}";
++                        try { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "launch-error.log"), $"[{DateTime.Now}] {message}\r\n\r\n"); } catch { }
++                        App.Logger.Log(message);
++                        throw new InvalidOperationException(message, ex);
+                     }
+                     ReportProgress(currentMod++, modList.Count);
+                 }
+@@ -1771,7 +1801,7 @@ namespace Frosty.ModSupport
                  }
  
                  // create the frosty mod list file
@@ -606,7 +635,7 @@ index 16de971..b805f4d 100644
  
                  // stopwatch
                  watch.Stop();
-@@ -1845,24 +1863,33 @@ namespace Frosty.ModSupport
+@@ -1845,24 +1875,33 @@ namespace Frosty.ModSupport
              }
          }
  
@@ -625,14 +654,14 @@ index 16de971..b805f4d 100644
 -                FrostyMod fmod = new FrostyMod(fi.FullName);
 -                ModInfo modInfo;
 +                FrostyModDetails details = null;
- 
--                if (fmod.NewFormat)
++
 +                using (FrostyModReader reader = new FrostyModReader(new FileStream(fi.FullName, FileMode.Open, FileAccess.Read)))
 +                {
 +                    if (reader.IsValid)
 +                        details = reader.ReadModDetails();
 +                }
-+
+ 
+-                if (fmod.NewFormat)
 +                ModInfo modInfo;
 +                if (details != null)
                  {
@@ -649,7 +678,7 @@ index 16de971..b805f4d 100644
                          FileName = path
                      };
                  }
-@@ -1894,11 +1921,12 @@ namespace Frosty.ModSupport
+@@ -1894,11 +1933,12 @@ namespace Frosty.ModSupport
                              FileName = path
                          };
                      }
@@ -666,48 +695,3 @@ index 16de971..b805f4d 100644
          }
  
          private void WriteArchiveData(string catalog, CasDataEntry casDataEntry)
-diff --git a/FrostyPlugin/Mod/FrostyMod.cs b/FrostyPlugin/Mod/FrostyMod.cs
-index 5810c5c..1cb6bbb 100644
---- a/FrostyPlugin/Mod/FrostyMod.cs
-+++ b/FrostyPlugin/Mod/FrostyMod.cs
-@@ -74,7 +74,16 @@ namespace Frosty.Core.Mod
-         /// <summary>
-         /// Constructor for new binary format
-         /// </summary>
--        public FrostyMod(string inFilename)
-+        public FrostyMod(string inFilename) : this(inFilename, true)
-+        {
-+        }
-+
-+        /// <summary>
-+        /// Constructor for new binary format. When loadImages is false the icon and
-+        /// screenshots are not decoded, which is much cheaper for callers (such as the
-+        /// mod apply) that only need details and resources.
-+        /// </summary>
-+        public FrostyMod(string inFilename, bool loadImages)
-         {
-             FileInfo fi = new FileInfo(inFilename);
-             Filename = fi.Name;
-@@ -90,13 +99,17 @@ namespace Frosty.Core.Mod
-                     ModDetails = reader.ReadModDetails();
- 
-                     resources = reader.ReadResources();
--                    ModDetails.SetIcon(reader.GetResourceData(resources[0]));
- 
--                    for (int i = 0; i < 4; i++)
-+                    if (loadImages)
-                     {
--                        byte[] buf = reader.GetResourceData(resources[i + 1]);
--                        if (buf != null)
--                            ModDetails.AddScreenshot(buf);
-+                        ModDetails.SetIcon(reader.GetResourceData(resources[0]));
-+
-+                        for (int i = 0; i < 4; i++)
-+                        {
-+                            byte[] buf = reader.GetResourceData(resources[i + 1]);
-+                            if (buf != null)
-+                                ModDetails.AddScreenshot(buf);
-+                        }
-                     }
-                 }
-             }
