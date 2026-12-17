@@ -1622,6 +1622,13 @@ namespace FrostyModManager
             }
         }
 
+        private void appliedModsList_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            // only offer the move actions when the cursor is actually over a mod
+            if (GetAppliedModAtPoint(Mouse.GetPosition(appliedModsList)) == null)
+                e.Handled = true;
+        }
+
         private void appliedModsList_DragOver(object sender, DragEventArgs e)
         {
             e.Effects = e.Data.GetDataPresent(AppliedModsDragFormat) ? DragDropEffects.Move : DragDropEffects.None;

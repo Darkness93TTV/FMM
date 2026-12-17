@@ -75,7 +75,7 @@ jobs:
 
           $version = (Get-Item $exe).VersionInfo.FileVersion
           Write-Host "Built FrostyModManager.exe version: $version"
-          if ($version -notlike "1.1.0*") {
+          if ($version -notlike "1.1.*") {
             Write-Warning "Expected version 1.1.0.x. The source may not include the patch."
           }
 

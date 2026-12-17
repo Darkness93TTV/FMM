@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1
+
+### Fixed
+
+- Launch crash with `XamlParseException: Set connectionId threw an exception` once
+  mods were applied. The move-to-top/middle/bottom context menu was defined inside a
+  `Style` `Setter.Value`, which triggers a WPF XAML code-generator bug that casts the
+  `MenuItem` to the wrong type. The menu now lives on the list itself and only opens
+  when the cursor is over a mod. Thanks to a clear crash report from the first 1.1.0
+  build.
+
 ## 1.1.0 - Darkness93_TTV build
 
 Based on `CadeEvs/FrostyToolsuite` `v1.0.6.3` source, commit `e400dcb`.

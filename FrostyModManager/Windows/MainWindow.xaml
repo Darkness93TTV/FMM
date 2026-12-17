@@ -1473,7 +1473,19 @@
                                              PreviewMouseRightButtonDown="appliedModsList_PreviewMouseRightButtonDown"
                                              DragOver="appliedModsList_DragOver"
                                              Drop="appliedModsList_Drop"
+                                             ContextMenuOpening="appliedModsList_ContextMenuOpening"
                                              VerticalAlignment="Top">
+                                        <ListBox.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Move to Top"
+                                                          Click="moveModTopMenuItem_Click" />
+                                                <MenuItem Header="Move to Middle"
+                                                          Click="moveModMiddleMenuItem_Click" />
+                                                <MenuItem Header="Move to Bottom"
+                                                          Click="moveModBottomMenuItem_Click" />
+                                            </ContextMenu>
+                                        </ListBox.ContextMenu>
+
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid>
@@ -1509,18 +1521,6 @@
                                                         Value="Top" />
                                                 <Setter Property="ToolTip"
                                                         Value="Shift click to select a range, then drag the selection to reorder. Right click for move to top/middle/bottom." />
-                                                <Setter Property="ContextMenu">
-                                                    <Setter.Value>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="Move to Top"
-                                                                      Click="moveModTopMenuItem_Click" />
-                                                            <MenuItem Header="Move to Middle"
-                                                                      Click="moveModMiddleMenuItem_Click" />
-                                                            <MenuItem Header="Move to Bottom"
-                                                                      Click="moveModBottomMenuItem_Click" />
-                                                        </ContextMenu>
-                                                    </Setter.Value>
-                                                </Setter>
                                             </Style>
                                         </ListBox.ItemContainerStyle>
                                         <ListBox.ItemsPanel>
