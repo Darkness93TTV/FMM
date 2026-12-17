@@ -519,10 +519,18 @@ index 05bff42..648a402 100644
          {
              if (appliedModsList.SelectedItem != null)
 diff --git a/FrostyModSupport/FrostyModExecutor.cs b/FrostyModSupport/FrostyModExecutor.cs
-index 16de971..dafcbb8 100644
+index 16de971..b805f4d 100644
 --- a/FrostyModSupport/FrostyModExecutor.cs
 +++ b/FrostyModSupport/FrostyModExecutor.cs
-@@ -1048,12 +1048,13 @@ namespace Frosty.ModSupport
+@@ -1,6 +1,7 @@
+ ﻿using Frosty.Controls;
+ using Frosty.Core;
+ using Frosty.Core.Mod;
++using Frosty.Core.IO;
+ using Frosty.Hash;
+ using FrostySdk;
+ using FrostySdk.Interfaces;
+@@ -1048,12 +1049,13 @@ namespace Frosty.ModSupport
              Logger.Log("Loading Mods");
  
              bool needsModding = false;
@@ -537,7 +545,7 @@ index 16de971..dafcbb8 100644
  
                  // check if the mod data needs recreating
                  // ie. mod change or patch
-@@ -1067,6 +1068,14 @@ namespace Frosty.ModSupport
+@@ -1067,6 +1069,14 @@ namespace Frosty.ModSupport
                  cancelToken.ThrowIfCancellationRequested();
                  Logger.Log("Initializing Resources");
  
@@ -552,7 +560,7 @@ index 16de971..dafcbb8 100644
                  if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
                  {
                      foreach (string catalogName in fs.Catalogs)
-@@ -1096,21 +1105,29 @@ namespace Frosty.ModSupport
+@@ -1096,21 +1106,29 @@ namespace Frosty.ModSupport
                  Logger.Log("Loading Mods");
                  App.Logger.Log("Loading Mods");
  
@@ -589,7 +597,7 @@ index 16de971..dafcbb8 100644
  
                  // Load Mod Resources
                  int currentMod = 0;
-@@ -1771,7 +1788,7 @@ namespace Frosty.ModSupport
+@@ -1771,7 +1789,7 @@ namespace Frosty.ModSupport
                  }
  
                  // create the frosty mod list file
@@ -598,7 +606,7 @@ index 16de971..dafcbb8 100644
  
                  // stopwatch
                  watch.Stop();
-@@ -1845,24 +1862,33 @@ namespace Frosty.ModSupport
+@@ -1845,24 +1863,33 @@ namespace Frosty.ModSupport
              }
          }
  
@@ -641,7 +649,7 @@ index 16de971..dafcbb8 100644
                          FileName = path
                      };
                  }
-@@ -1894,11 +1920,12 @@ namespace Frosty.ModSupport
+@@ -1894,11 +1921,12 @@ namespace Frosty.ModSupport
                              FileName = path
                          };
                      }
