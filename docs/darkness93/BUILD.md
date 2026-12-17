@@ -22,7 +22,7 @@ Manual steps:
 
 1. Clone or download `CadeEvs/FrostyToolsuite` and check out commit `e400dcb`
    (the `v1.0.6.3` source).
-2. Apply `patches/frostymm-1.1.0.patch`, or copy the files from `src/` over the same
+2. Apply `patches/frostymm-1.1.1.patch`, or copy the files from `src/` over the same
    paths.
 3. Open `FrostyEditor/FrostyEditor.sln`. `FrostyModManager` and `FrostyModSupport`
    are both in this solution; you need both to build.
@@ -46,7 +46,7 @@ Setup:
 
 1. Put the workflow at `.github/workflows/build-frostymm.yml` in your repository.
 2. Commit the Frosty source with the patch applied, so `FrostyModManager` sits at the
-   repo root. If instead your repo only holds `patches/frostymm-1.1.0.patch`, the
+   repo root. If instead your repo only holds `patches/frostymm-1.1.1.patch`, the
    workflow clones upstream `e400dcb` itself and applies the patch, so both layouts
    work.
 3. Push to `main`, open a pull request, or run it manually from the Actions tab.

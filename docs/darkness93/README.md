@@ -1,4 +1,4 @@
-# Frosty Mod Manager 1.1.0 - Darkness93_TTV build
+# Frosty Mod Manager 1.1.1 - Darkness93_TTV build
 
 Source changes that add the requested UI features and a second-generation load
 speed improvement on top of the `v1.0.6.3` upstream source (`CadeEvs/FrostyToolsuite`,
@@ -19,7 +19,7 @@ and every change is auditable.
 
 | Path | Purpose |
 | --- | --- |
-| `patches/frostymm-1.1.0.patch` | One git patch against upstream `e400dcb` |
+| `patches/frostymm-1.1.1.patch` | One git patch against upstream `e400dcb` |
 | `src/` | The same modified files, full contents, for drop-in replacement |
 | `docs/FEATURES.md` | Exact behaviour of each new UI feature |
 | `docs/PERFORMANCE.md` | How the faster mod re-apply works, and its limits |
@@ -51,7 +51,7 @@ Preferred: apply the patch to a clean checkout of `CadeEvs/FrostyToolsuite` at
 
 ```bash
 git checkout e400dcb
-git apply patches/frostymm-1.1.0.patch
+git apply patches/frostymm-1.1.1.patch
 ```
 
 Or copy each file from `src/` over the same relative path in your checkout. The two

@@ -82,7 +82,7 @@ index 46801b0..e0edc1c 100644
          {
              List<int> indices = new List<int>(mods.Count);
 diff --git a/FrostyModManager/Properties/AssemblyInfo.cs b/FrostyModManager/Properties/AssemblyInfo.cs
-index e738a56..422a6f8 100644
+index e738a56..fb51624 100644
 --- a/FrostyModManager/Properties/AssemblyInfo.cs
 +++ b/FrostyModManager/Properties/AssemblyInfo.cs
 @@ -49,5 +49,5 @@ using System.Windows;
@@ -91,8 +91,8 @@ index e738a56..422a6f8 100644
  // [assembly: AssemblyVersion("1.0.*")]
 -[assembly: AssemblyVersion("1.0.6.3")]
 -[assembly: AssemblyFileVersion("1.0.6.3")]
-+[assembly: AssemblyVersion("1.1.0.0")]
-+[assembly: AssemblyFileVersion("1.1.0.0")]
++[assembly: AssemblyVersion("1.1.1.0")]
++[assembly: AssemblyFileVersion("1.1.1.0")]
 diff --git a/FrostyModManager/Windows/BrandingWindow.xaml b/FrostyModManager/Windows/BrandingWindow.xaml
 new file mode 100644
 index 0000000..6d65752
@@ -190,7 +190,7 @@ index 0000000..03ac788
 +    }
 +}
 diff --git a/FrostyModManager/Windows/MainWindow.xaml b/FrostyModManager/Windows/MainWindow.xaml
-index a0db3c5..82f2e37 100644
+index a0db3c5..de2b623 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml
 +++ b/FrostyModManager/Windows/MainWindow.xaml
 @@ -400,6 +400,30 @@
@@ -246,7 +246,7 @@ index a0db3c5..82f2e37 100644
                                                  </StackPanel>
                                              </Border>
  
-@@ -1428,6 +1467,12 @@
+@@ -1428,7 +1467,25 @@
                                               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                               SelectionChanged="appliedModsList_SelectionChanged"
                                               SelectionMode="Extended"
@@ -256,35 +256,36 @@ index a0db3c5..82f2e37 100644
 +                                             PreviewMouseRightButtonDown="appliedModsList_PreviewMouseRightButtonDown"
 +                                             DragOver="appliedModsList_DragOver"
 +                                             Drop="appliedModsList_Drop"
++                                             ContextMenuOpening="appliedModsList_ContextMenuOpening"
                                               VerticalAlignment="Top">
++                                        <ListBox.ContextMenu>
++                                            <ContextMenu>
++                                                <MenuItem Header="Move to Top"
++                                                          Click="moveModTopMenuItem_Click" />
++                                                <MenuItem Header="Move to Middle"
++                                                          Click="moveModMiddleMenuItem_Click" />
++                                                <MenuItem Header="Move to Bottom"
++                                                          Click="moveModBottomMenuItem_Click" />
++                                            </ContextMenu>
++                                        </ListBox.ContextMenu>
++
                                          <ListBox.ItemTemplate>
                                              <DataTemplate>
-@@ -1462,6 +1507,20 @@
+                                                 <Grid>
+@@ -1462,6 +1519,8 @@
                                                     BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                                  <Setter Property="DockPanel.Dock"
                                                          Value="Top" />
 +                                                <Setter Property="ToolTip"
 +                                                        Value="Shift click to select a range, then drag the selection to reorder. Right click for move to top/middle/bottom." />
-+                                                <Setter Property="ContextMenu">
-+                                                    <Setter.Value>
-+                                                        <ContextMenu>
-+                                                            <MenuItem Header="Move to Top"
-+                                                                      Click="moveModTopMenuItem_Click" />
-+                                                            <MenuItem Header="Move to Middle"
-+                                                                      Click="moveModMiddleMenuItem_Click" />
-+                                                            <MenuItem Header="Move to Bottom"
-+                                                                      Click="moveModBottomMenuItem_Click" />
-+                                                        </ContextMenu>
-+                                                    </Setter.Value>
-+                                                </Setter>
                                              </Style>
                                          </ListBox.ItemContainerStyle>
                                          <ListBox.ItemsPanel>
 diff --git a/FrostyModManager/Windows/MainWindow.xaml.cs b/FrostyModManager/Windows/MainWindow.xaml.cs
-index 05bff42..58eaee2 100644
+index 05bff42..705c4cf 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml.cs
 +++ b/FrostyModManager/Windows/MainWindow.xaml.cs
-@@ -1538,6 +1538,186 @@ namespace FrostyModManager
+@@ -1538,6 +1538,193 @@ namespace FrostyModManager
  
          private void appliedModsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => updateAppliedModButtons();
  
@@ -370,6 +371,13 @@ index 05bff42..58eaee2 100644
 +                appliedModsList.SelectedItem = mod;
 +                updateAppliedModButtons();
 +            }
++        }
++
++        private void appliedModsList_ContextMenuOpening(object sender, ContextMenuEventArgs e)
++        {
++            // only offer the move actions when the cursor is actually over a mod
++            if (GetAppliedModAtPoint(Mouse.GetPosition(appliedModsList)) == null)
++                e.Handled = true;
 +        }
 +
 +        private void appliedModsList_DragOver(object sender, DragEventArgs e)

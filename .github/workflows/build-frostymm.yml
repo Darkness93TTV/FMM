@@ -27,15 +27,15 @@ jobs:
             "SRC_ROOT=$PWD" >> $env:GITHUB_ENV
             Write-Host "Building source found in this repository."
           }
-          elseif (Test-Path "patches\frostymm-1.1.0.patch") {
+          elseif (Test-Path "patches\frostymm-1.1.1.patch") {
             git clone --quiet https://github.com/CadeEvs/FrostyToolsuite.git _src
             git -C _src checkout --quiet e400dcb
-            git -C _src apply "$PWD\patches\frostymm-1.1.0.patch"
+            git -C _src apply "$PWD\patches\frostymm-1.1.1.patch"
             "SRC_ROOT=$PWD\_src" >> $env:GITHUB_ENV
             Write-Host "Cloned upstream v1.0.6.3 and applied the patch."
           }
           else {
-            throw "No FrostyModManager.csproj and no patches\frostymm-1.1.0.patch found. Cannot build."
+            throw "No FrostyModManager.csproj and no patches\frostymm-1.1.1.patch found. Cannot build."
           }
 
       # Several projects use PackageReference (FrostySdk needs Microsoft.CSharp for
