@@ -1538,6 +1538,186 @@ namespace FrostyModManager
 
         private void appliedModsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => updateAppliedModButtons();
 
+        #region Applied mod reordering helpers
+
+        private const string AppliedModsDragFormat = "FrostyAppliedMods";
+        private Point appliedModsDragStart;
+        private bool appliedModsDragArmed;
+
+        private FrostyAppliedMod GetAppliedModAtPoint(Point point)
+        {
+            DependencyObject hit = appliedModsList.InputHitTest(point) as DependencyObject;
+            while (hit != null && !(hit is ListBoxItem))
+                hit = VisualTreeHelper.GetParent(hit);
+
+            return (hit as ListBoxItem)?.DataContext as FrostyAppliedMod;
+        }
+
+        private int GetAppliedModDropIndex(Point point)
+        {
+            for (int i = 0; i < appliedModsList.Items.Count; i++)
+            {
+                ListBoxItem container = appliedModsList.ItemContainerGenerator.ContainerFromIndex(i) as ListBoxItem;
+                if (container == null)
+                    continue;
+
+                Point topLeft = container.TranslatePoint(new Point(0, 0), appliedModsList);
+                if (point.Y < topLeft.Y + (container.ActualHeight / 2))
+                    return i;
+            }
+
+            return appliedModsList.Items.Count;
+        }
+
+        private void appliedModsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // don't let a click on the enable checkbox turn into a drag
+            DependencyObject source = e.OriginalSource as DependencyObject;
+            if (source != null && source.FindVisualAncestor(d => d is CheckBox) != null)
+            {
+                appliedModsDragArmed = false;
+                return;
+            }
+
+            appliedModsDragStart = e.GetPosition(null);
+            appliedModsDragArmed = true;
+        }
+
+        private void appliedModsList_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (!appliedModsDragArmed || e.LeftButton != MouseButtonState.Pressed)
+                return;
+
+            Point position = e.GetPosition(null);
+            if (Math.Abs(position.X - appliedModsDragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(position.Y - appliedModsDragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                return;
+
+            FrostyAppliedMod clickedMod = GetAppliedModAtPoint(e.GetPosition(appliedModsList));
+            if (clickedMod == null || !appliedModsList.SelectedItems.Contains(clickedMod))
+                return;
+
+            List<FrostyAppliedMod> mods = new List<FrostyAppliedMod>();
+            foreach (object item in appliedModsList.SelectedItems)
+            {
+                if (item is FrostyAppliedMod appliedMod)
+                    mods.Add(appliedMod);
+            }
+
+            if (mods.Count == 0)
+                return;
+
+            appliedModsDragArmed = false;
+            DragDrop.DoDragDrop(appliedModsList, new DataObject(AppliedModsDragFormat, mods), DragDropEffects.Move);
+        }
+
+        private void appliedModsList_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // make sure the context menu actions apply to the mod that was right clicked
+            FrostyAppliedMod mod = GetAppliedModAtPoint(e.GetPosition(appliedModsList));
+            if (mod != null)
+            {
+                appliedModsList.SelectedItem = mod;
+                updateAppliedModButtons();
+            }
+        }
+
+        private void appliedModsList_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = e.Data.GetDataPresent(AppliedModsDragFormat) ? DragDropEffects.Move : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void appliedModsList_Drop(object sender, DragEventArgs e)
+        {
+            List<FrostyAppliedMod> mods = e.Data.GetData(AppliedModsDragFormat) as List<FrostyAppliedMod>;
+            if (mods == null || mods.Count == 0 || selectedPack == null)
+                return;
+
+            int targetIndex = GetAppliedModDropIndex(e.GetPosition(appliedModsList));
+            selectedPack.MoveModsToIndex(mods, targetIndex);
+
+            appliedModsList.Items.Refresh();
+
+            foreach (FrostyAppliedMod mod in mods)
+                appliedModsList.SelectedItems.Add(mod);
+
+            updateAppliedModButtons();
+            e.Handled = true;
+        }
+
+        private void MoveSelectedAppliedModTo(int targetIndex)
+        {
+            FrostyAppliedMod mod = appliedModsList.SelectedItem as FrostyAppliedMod;
+            if (mod == null || selectedPack == null)
+                return;
+
+            selectedPack.MoveModsToIndex(new List<FrostyAppliedMod> { mod }, targetIndex);
+            appliedModsList.Items.Refresh();
+
+            appliedModsList.SelectedItem = mod;
+            updateAppliedModButtons();
+        }
+
+        private void moveModTopMenuItem_Click(object sender, RoutedEventArgs e) => MoveSelectedAppliedModTo(0);
+
+        private void moveModMiddleMenuItem_Click(object sender, RoutedEventArgs e) => MoveSelectedAppliedModTo(appliedModsList.Items.Count / 2);
+
+        private void moveModBottomMenuItem_Click(object sender, RoutedEventArgs e) => MoveSelectedAppliedModTo(appliedModsList.Items.Count);
+
+        private void selectionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (selectionComboBox.SelectedIndex == -1)
+                return;
+
+            int count = appliedModsList.Items.Count;
+            appliedModsList.SelectedItems.Clear();
+
+            int start = 0;
+            int end = -1;
+
+            switch (selectionComboBox.SelectedIndex)
+            {
+                case 0: // Select all
+                    start = 0;
+                    end = count - 1;
+                    break;
+                case 1: // Select top half
+                    start = 0;
+                    end = ((count + 1) / 2) - 1;
+                    break;
+                case 2: // Select middle half (the middle 50% of the list)
+                    start = count / 4;
+                    end = Math.Max(start, ((count * 3) / 4) - 1);
+                    break;
+                case 3: // Select bottom half
+                    start = count / 2;
+                    end = count - 1;
+                    break;
+                case 4: // Select none
+                    break;
+            }
+
+            for (int i = start; i <= end && i < count; i++)
+                appliedModsList.SelectedItems.Add(appliedModsList.Items[i]);
+
+            selectionComboBox.SelectedIndex = -1;
+            updateAppliedModButtons();
+        }
+
+        #endregion
+
+        private void madeByButton_Click(object sender, RoutedEventArgs e)
+        {
+            BrandingWindow window = new BrandingWindow { Owner = this };
+            window.ShowDialog();
+        }
+
+        private void twitchLinkButton_Click(object sender, RoutedEventArgs e)
+        {
+            System.Diagnostics.Process.Start("https://www.twitch.tv/Darkness93_TTV");
+        }
+
         private void updateAppliedModButtons()
         {
             if (appliedModsList.SelectedItem != null)

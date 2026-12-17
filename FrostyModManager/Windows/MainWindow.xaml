@@ -400,6 +400,30 @@
                                 DockPanel.Dock="Left" />
                     </DockPanel>
                 </Border>
+
+                <!-- Build branding -->
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="6,0,6,0">
+                    <Button x:Name="madeByButton"
+                            Height="20"
+                            Click="madeByButton_Click"
+                            ToolTip="About this build">
+                        <TextBlock Text="Made by Darkness93_TTV"
+                                   Margin="4,0,4,2"
+                                   VerticalAlignment="Center" />
+                    </Button>
+                    <Button x:Name="twitchLinkButton"
+                            Height="20"
+                            Margin="4,0,0,0"
+                            Click="twitchLinkButton_Click"
+                            ToolTip="Open Darkness93_TTV on Twitch">
+                        <TextBlock Text="TwitchLink"
+                                   Margin="4,0,4,2"
+                                   VerticalAlignment="Center" />
+                    </Button>
+                </StackPanel>
             </Grid>
 
             <!-- Main Content -->
@@ -1387,6 +1411,21 @@
                                                         <Image Source="/FrostyModManager;component/Images/Remove.png"
                                                                Margin="0,0,2,0" />
                                                     </Button>
+                                                    <TextBlock Text="Select:"
+                                                               Margin="10,0,4,0"
+                                                               VerticalAlignment="Center" />
+                                                    <ComboBox x:Name="selectionComboBox"
+                                                              Width="122"
+                                                              Height="22"
+                                                              Padding="4,2,4,2"
+                                                              SelectionChanged="selectionComboBox_SelectionChanged"
+                                                              ToolTip="Quickly select groups of mods for troubleshooting">
+                                                        <ComboBoxItem Content="Select all" />
+                                                        <ComboBoxItem Content="Select top half" />
+                                                        <ComboBoxItem Content="Select middle half" />
+                                                        <ComboBoxItem Content="Select bottom half" />
+                                                        <ComboBoxItem Content="Select none" />
+                                                    </ComboBox>
                                                 </StackPanel>
                                             </Border>
 
@@ -1428,6 +1467,12 @@
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                              SelectionChanged="appliedModsList_SelectionChanged"
                                              SelectionMode="Extended"
+                                             AllowDrop="True"
+                                             PreviewMouseLeftButtonDown="appliedModsList_PreviewMouseLeftButtonDown"
+                                             PreviewMouseMove="appliedModsList_PreviewMouseMove"
+                                             PreviewMouseRightButtonDown="appliedModsList_PreviewMouseRightButtonDown"
+                                             DragOver="appliedModsList_DragOver"
+                                             Drop="appliedModsList_Drop"
                                              VerticalAlignment="Top">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
@@ -1462,6 +1507,20 @@
                                                    BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                                 <Setter Property="DockPanel.Dock"
                                                         Value="Top" />
+                                                <Setter Property="ToolTip"
+                                                        Value="Shift click to select a range, then drag the selection to reorder. Right click for move to top/middle/bottom." />
+                                                <Setter Property="ContextMenu">
+                                                    <Setter.Value>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="Move to Top"
+                                                                      Click="moveModTopMenuItem_Click" />
+                                                            <MenuItem Header="Move to Middle"
+                                                                      Click="moveModMiddleMenuItem_Click" />
+                                                            <MenuItem Header="Move to Bottom"
+                                                                      Click="moveModBottomMenuItem_Click" />
+                                                        </ContextMenu>
+                                                    </Setter.Value>
+                                                </Setter>
                                             </Style>
                                         </ListBox.ItemContainerStyle>
                                         <ListBox.ItemsPanel>

@@ -1,5 +1,6 @@
 ﻿using Frosty.Core;
 using Frosty.Core.Mod;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Windows;
@@ -105,6 +106,46 @@ namespace FrostyModManager
 
             Config.Add(Name, ToConfigString(), ConfigScope.Pack);
             //Config.Add("Profiles", Name, ToConfigString());
+            AppliedModsUpdated?.Invoke(this, new RoutedEventArgs());
+        }
+
+        /// <summary>
+        /// Moves a block of mods so that the block starts at <paramref name="targetIndex"/>.
+        /// The relative order of the moved mods is preserved, which makes this safe for
+        /// shift-selected drag and drop as well as the move to top/middle/bottom actions.
+        /// </summary>
+        public void MoveModsToIndex(dynamic mods, int targetIndex)
+        {
+            List<FrostyAppliedMod> moving = new List<FrostyAppliedMod>();
+            foreach (FrostyAppliedMod mod in mods)
+            {
+                if (mod != null && AppliedMods.Contains(mod) && !moving.Contains(mod))
+                    moving.Add(mod);
+            }
+
+            if (moving.Count == 0)
+                return;
+
+            // keep the dragged block in its current on-screen order
+            moving.Sort((a, b) => AppliedMods.IndexOf(a).CompareTo(AppliedMods.IndexOf(b)));
+
+            int clampedTarget = Math.Max(0, Math.Min(targetIndex, AppliedMods.Count));
+
+            // every moved mod that currently sits above the drop point shifts the
+            // insertion position down by one once it has been removed
+            int removedBeforeTarget = 0;
+            foreach (FrostyAppliedMod mod in moving)
+            {
+                if (AppliedMods.IndexOf(mod) < clampedTarget)
+                    removedBeforeTarget++;
+            }
+
+            foreach (FrostyAppliedMod mod in moving)
+                AppliedMods.Remove(mod);
+
+            AppliedMods.InsertRange(clampedTarget - removedBeforeTarget, moving);
+
+            Config.Add(Name, ToConfigString(), ConfigScope.Pack);
             AppliedModsUpdated?.Invoke(this, new RoutedEventArgs());
         }
 

@@ -1,0 +1,74 @@
+name: Build Frosty Mod Manager
+
+# Compiles the manager on a Windows runner and uploads a zip of the build output.
+# WPF and .NET Framework 4.8 cannot build on Linux, so a Windows runner is required.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      # Works whether the repo holds the full Frosty source or only this patch.
+      - name: Locate Frosty source
+        shell: pwsh
+        run: |
+          if (Test-Path "FrostyModManager\FrostyModManager.csproj") {
+            "SRC_ROOT=$PWD" >> $env:GITHUB_ENV
+            Write-Host "Building source found in this repository."
+          }
+          elseif (Test-Path "patches\frostymm-1.1.0.patch") {
+            git clone --quiet https://github.com/CadeEvs/FrostyToolsuite.git _src
+            git -C _src checkout --quiet e400dcb
+            git -C _src apply "$PWD\patches\frostymm-1.1.0.patch"
+            "SRC_ROOT=$PWD\_src" >> $env:GITHUB_ENV
+            Write-Host "Cloned upstream v1.0.6.3 and applied the patch."
+          }
+          else {
+            throw "No FrostyModManager.csproj and no patches\frostymm-1.1.0.patch found. Cannot build."
+          }
+
+      # FrostyModManager pulls in FrostyModSupport, FrostySdk, FrostyControls,
+      # FrostyCore and the C++/CLI FrostyHash project via ProjectReference.
+      - name: Build FrostyModManager
+        shell: pwsh
+        run: |
+          msbuild "$env:SRC_ROOT\FrostyModManager\FrostyModManager.csproj" `
+            /m /v:m /p:Configuration="Release - Final" /p:Platform=x64
+
+      - name: Package build output
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:SRC_ROOT "FrostyModManager\bin\Release\Final"
+          if (-not (Test-Path $out)) { throw "Build output not found at $out" }
+
+          $exe = Join-Path $out "FrostyModManager.exe"
+          if (-not (Test-Path $exe)) { throw "FrostyModManager.exe was not produced." }
+
+          $version = (Get-Item $exe).VersionInfo.FileVersion
+          Write-Host "Built FrostyModManager.exe version: $version"
+          if ($version -notlike "1.1.0*") {
+            Write-Warning "Expected version 1.1.0.x. The source may not include the patch."
+          }
+
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path "$out\*" -DestinationPath "dist\FrostyMM-1.1.0-windows-x64.zip" -Force
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrostyMM-1.1.0-windows-x64
+          path: dist/FrostyMM-1.1.0-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 90

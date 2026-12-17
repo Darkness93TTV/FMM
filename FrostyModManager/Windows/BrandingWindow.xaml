@@ -1,0 +1,63 @@
+<ctrl:FrostyWindow x:Class="FrostyModManager.BrandingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ctrl="clr-namespace:Frosty.Controls;assembly=FrostyControls"
+        mc:Ignorable="d"
+        Title="Made by Darkness93_TTV" Height="360" Width="520"
+        ResizeMode="NoResize" Icon="/FrostyModManager;component/AppIcon.ico"
+        WindowStartupLocation="CenterOwner">
+    <ctrl:FrostyWindow.Resources>
+        <ctrl:WindowCloseCommand x:Key="CloseCommand"></ctrl:WindowCloseCommand>
+    </ctrl:FrostyWindow.Resources>
+    <Grid Background="{StaticResource WindowBackground}">
+        <Grid.RowDefinitions>
+            <RowDefinition />
+            <RowDefinition Height="50" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0"
+                Background="{StaticResource ControlBackground}"
+                Margin="0,0,0,2">
+            <StackPanel Margin="14,12,14,12">
+                <TextBlock Text="Made by Darkness93_TTV"
+                           Foreground="{StaticResource FontColor}"
+                           FontFamily="Global User Interface"
+                           FontSize="18"
+                           Margin="0,0,0,10" />
+
+                <TextBlock Foreground="{StaticResource FontColor}"
+                           FontFamily="Global User Interface"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           LineHeight="18">
+                    This build was compiled off the back of the commit from Zeqablade. All ideas for improving FrostyModManager came from myself, and is something I've been wanting to do for a while. With AI assistance and my experience with coding, AIs in workplaces and technical troubleshooting I've been able to create this much improved version of FrostyModManager to work around the mod-breaking "Patch" released by EA in December 2026 for Battlefront 2. I hope to continue improving on this in the future. Check me out on Twitch and say hey!
+                </TextBlock>
+
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                    <TextBlock Text="Twitch: "
+                               Foreground="{StaticResource FontColor}"
+                               FontFamily="Global User Interface"
+                               FontSize="12" />
+                    <TextBlock FontFamily="Global User Interface" FontSize="12">
+                        <Hyperlink NavigateUri="https://www.twitch.tv/Darkness93_TTV"
+                                   Foreground="{StaticResource FontColor}"
+                                   RequestNavigate="hyperlink_RequestNavigate">
+                            https://www.twitch.tv/Darkness93_TTV
+                        </Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Background="#606060">
+            <Button Content="OK"
+                    HorizontalAlignment="Right"
+                    Margin="0,12,12,10"
+                    Width="75"
+                    Command="{StaticResource CloseCommand}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}" />
+        </Border>
+    </Grid>
+</ctrl:FrostyWindow>
