@@ -38,6 +38,24 @@ jobs:
             throw "No FrostyModManager.csproj and no patches\frostymm-1.1.0.patch found. Cannot build."
           }
 
+      # Several projects use PackageReference (FrostySdk needs Microsoft.CSharp for
+      # its dynamic usage), so restore is required before compiling.
+      - name: Restore NuGet packages
+        shell: pwsh
+        run: |
+          $projects = @(
+            "FrostySdk\FrostySdk.csproj",
+            "FrostyPlugin\FrostyCore.csproj",
+            "FrostyControls\FrostyControls.csproj",
+            "FrostyModSupport\FrostyModSupport.csproj",
+            "FrostyModManager\FrostyModManager.csproj"
+          )
+          foreach ($p in $projects) {
+            Write-Host "Restoring $p"
+            msbuild (Join-Path $env:SRC_ROOT $p) -t:restore -v:m
+            if ($LASTEXITCODE -ne 0) { throw "Restore failed for $p" }
+          }
+
       # FrostyModManager pulls in FrostyModSupport, FrostySdk, FrostyControls,
       # FrostyCore and the C++/CLI FrostyHash project via ProjectReference.
       - name: Build FrostyModManager
