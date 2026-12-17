@@ -1411,20 +1411,35 @@
                                                         <Image Source="/FrostyModManager;component/Images/Remove.png"
                                                                Margin="0,0,2,0" />
                                                     </Button>
-                                                    <TextBlock Text="Select:"
+                                                    <TextBlock Text="Enabled:"
                                                                Margin="10,0,4,0"
                                                                VerticalAlignment="Center" />
-                                                    <ComboBox x:Name="selectionComboBox"
-                                                              Width="122"
+                                                    <ComboBox x:Name="enabledComboBox"
+                                                              Width="110"
                                                               Height="22"
                                                               Padding="4,2,4,2"
-                                                              SelectionChanged="selectionComboBox_SelectionChanged"
-                                                              ToolTip="Quickly select groups of mods for troubleshooting">
-                                                        <ComboBoxItem Content="Select all" />
-                                                        <ComboBoxItem Content="Select top half" />
-                                                        <ComboBoxItem Content="Select middle half" />
-                                                        <ComboBoxItem Content="Select bottom half" />
-                                                        <ComboBoxItem Content="Select none" />
+                                                              SelectionChanged="enabledComboBox_SelectionChanged"
+                                                              ToolTip="Tick the checkboxes (enable) the chosen part of the mod list">
+                                                        <ComboBoxItem Content="All" />
+                                                        <ComboBoxItem Content="Top Half" />
+                                                        <ComboBoxItem Content="Middle Half" />
+                                                        <ComboBoxItem Content="Bottom Half" />
+                                                        <ComboBoxItem Content="None" />
+                                                    </ComboBox>
+                                                    <TextBlock Text="Disabled:"
+                                                               Margin="10,0,4,0"
+                                                               VerticalAlignment="Center" />
+                                                    <ComboBox x:Name="disabledComboBox"
+                                                              Width="110"
+                                                              Height="22"
+                                                              Padding="4,2,4,2"
+                                                              SelectionChanged="disabledComboBox_SelectionChanged"
+                                                              ToolTip="Untick the checkboxes (disable) the chosen part of the mod list">
+                                                        <ComboBoxItem Content="All" />
+                                                        <ComboBoxItem Content="Top Half" />
+                                                        <ComboBoxItem Content="Middle Half" />
+                                                        <ComboBoxItem Content="Bottom Half" />
+                                                        <ComboBoxItem Content="None" />
                                                     </ComboBox>
                                                 </StackPanel>
                                             </Border>

@@ -15,18 +15,24 @@
 
 Based on `CadeEvs/FrostyToolsuite` `v1.0.6.3` source, commit `e400dcb`.
 
+### Fixed
+
+- Launching Battlefront II after reordering mods crashed. Cause: the experimental
+  "reuse existing ModData" fast path, which skipped the rebuild after a reorder.
+  It has been removed, so `FrostyModSupport` is identical to upstream and a
+  changed mod order always rebuilds ModData.
+- The old `Select:` dropdown duplicated shift-click; replaced by `Enabled:` / `Disabled:`.
+
 ### Added
 
 - Multi-mod drag reordering in the Applied Mods list. Shift-click or Ctrl-click to
   select, then drag the selection; block order is preserved.
 - Right-click move actions for a single mod: Move to Top, Move to Middle, Move to
   Bottom.
-- `Select:` dropdown with Select all, Select top half, Select middle half, Select
-  bottom half and Select none.
+- `Enabled:` and `Disabled:` dropdowns (All, Top Half, Middle Half, Bottom Half, None)
+  that tick or untick the enable checkboxes for that part of the list.
 - `Made by Darkness93_TTV` toolbar button opening a branding window with Twitch link.
 - `TwitchLink` toolbar button.
-- Outcome signature (`mods.signature`) that lets a launch reuse existing ModData when
-  a reorder cannot change the applied result.
 
 ### Changed
 
@@ -43,6 +49,3 @@ Based on `CadeEvs/FrostyToolsuite` `v1.0.6.3` source, commit `e400dcb`.
 - `FrostyModManager/Windows/BrandingWindow.xaml.cs` (new)
 - `FrostyModManager/FrostyModManager.csproj`
 - `FrostyModManager/Properties/AssemblyInfo.cs`
-- `FrostyModSupport/FrostyModExecutor.cs`
-- `FrostyModSupport/ModOutcomeSignature.cs` (new)
-- `FrostyModSupport/FrostyModSupport.csproj`

@@ -1672,45 +1672,69 @@ namespace FrostyModManager
 
         private void moveModBottomMenuItem_Click(object sender, RoutedEventArgs e) => MoveSelectedAppliedModTo(appliedModsList.Items.Count);
 
-        private void selectionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        // Returns the [start, end] index range (inclusive) for a dropdown choice, or null for an empty range.
+        // 0 = All, 1 = Top Half, 2 = Middle Half (middle 50%), 3 = Bottom Half, 4 = None
+        private static Tuple<int, int> GetHalfRange(int choice, int count)
         {
-            if (selectionComboBox.SelectedIndex == -1)
+            if (count <= 0)
+                return null;
+
+            switch (choice)
+            {
+                case 0: return Tuple.Create(0, count - 1);
+                case 1: return Tuple.Create(0, ((count + 1) / 2) - 1);
+                case 2:
+                    int start = count / 4;
+                    return Tuple.Create(start, Math.Max(start, ((count * 3) / 4) - 1));
+                case 3: return Tuple.Create(count / 2, count - 1);
+                default: return null;
+            }
+        }
+
+        // Sets the enabled checkbox of the mods in the chosen range.
+        // "None" applies the opposite state to the whole list, so Enabled:None unticks everything
+        // and Disabled:None ticks everything.
+        private void ApplyEnabledState(ComboBox box, bool enable)
+        {
+            if (box.SelectedIndex == -1 || selectedPack == null)
                 return;
 
-            int count = appliedModsList.Items.Count;
-            appliedModsList.SelectedItems.Clear();
+            int choice = box.SelectedIndex;
+            List<FrostyAppliedMod> mods = selectedPack.AppliedMods;
 
-            int start = 0;
-            int end = -1;
-
-            switch (selectionComboBox.SelectedIndex)
+            bool value = enable;
+            Tuple<int, int> range;
+            if (choice == 4)
             {
-                case 0: // Select all
-                    start = 0;
-                    end = count - 1;
-                    break;
-                case 1: // Select top half
-                    start = 0;
-                    end = ((count + 1) / 2) - 1;
-                    break;
-                case 2: // Select middle half (the middle 50% of the list)
-                    start = count / 4;
-                    end = Math.Max(start, ((count * 3) / 4) - 1);
-                    break;
-                case 3: // Select bottom half
-                    start = count / 2;
-                    end = count - 1;
-                    break;
-                case 4: // Select none
-                    break;
+                value = !enable;
+                range = GetHalfRange(0, mods.Count);
+            }
+            else
+            {
+                range = GetHalfRange(choice, mods.Count);
             }
 
-            for (int i = start; i <= end && i < count; i++)
-                appliedModsList.SelectedItems.Add(appliedModsList.Items[i]);
+            if (range != null)
+            {
+                for (int i = range.Item1; i <= range.Item2 && i < mods.Count; i++)
+                {
+                    // mods that could not be found cannot be toggled
+                    if (mods[i].IsFound)
+                        mods[i].IsEnabled = value;
+                }
+            }
 
-            selectionComboBox.SelectedIndex = -1;
+            // reset the dropdown so the same option can be picked again
+            box.SelectedIndex = -1;
+
+            appliedModsList.Items.Refresh();
+            selectedPack.Refresh();
             updateAppliedModButtons();
         }
+
+        private void enabledComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyEnabledState(enabledComboBox, true);
+
+        private void disabledComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyEnabledState(disabledComboBox, false);
 
         #endregion
 

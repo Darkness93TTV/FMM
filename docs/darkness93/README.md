@@ -22,7 +22,7 @@ and every change is auditable.
 | `patches/frostymm-1.1.1.patch` | One git patch against upstream `e400dcb` |
 | `src/` | The same modified files, full contents, for drop-in replacement |
 | `docs/FEATURES.md` | Exact behaviour of each new UI feature |
-| `docs/PERFORMANCE.md` | How the faster mod re-apply works, and its limits |
+| `docs/PERFORMANCE.md` | Note on the removed fast re-apply path |
 | `docs/BUILD.md` | Step-by-step Windows build and test checklist |
 | `CHANGELOG.md` | Change list |
 
@@ -35,12 +35,11 @@ and every change is auditable.
 2. **Single-mod instant move.** Right-click a mod for *Move to Top*, *Move to Middle*
    and *Move to Bottom*. This works on the mod under the cursor, not just the current
    selection.
-3. **Faster re-apply after a change.** A new outcome signature proves when a reorder
-   cannot change the applied game data, and skips the rebuild entirely in that case.
-   Details and honest limits are in `docs/PERFORMANCE.md`.
-4. **Quick selection dropdown.** A `Select:` box with *Select all*, *Select top half*,
-   *Select middle half*, *Select bottom half* and *Select none*. Built for bisecting a
-   broken mod list.
+3. **Faster re-apply (removed).** The experimental ModData reuse path broke BF2
+   launches and was taken out; launching matches upstream.
+4. **Enabled / Disabled dropdowns.** `Enabled:` and `Disabled:` boxes with *All*,
+   *Top Half*, *Middle Half*, *Bottom Half* and *None* that tick or untick the mod
+   checkboxes for that part of the list.
 5. **Branding.** A `Made by Darkness93_TTV` button opens a window with your text and a
    Twitch link, and a `TwitchLink` button opens `https://www.twitch.tv/Darkness93_TTV`.
 

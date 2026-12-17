@@ -68,9 +68,10 @@ Run these in order. If any fails, stop and check the corresponding file in `src/
    did not apply.
 2. **Branding.** `Made by Darkness93_TTV` opens the window with your text and a
    working Twitch hyperlink. `TwitchLink` opens the channel in the default browser.
-3. **Selection dropdown.** With several mods applied, try each option. Check that
-   *Select top half* highlights the first half, *Select middle half* the middle 50%,
-   *Select bottom half* the last half, and *Select none* clears the selection.
+3. **Enabled / Disabled dropdowns.** With several mods applied, try `Enabled:` and
+   `Disabled:` with each option. *Middle Half* must tick or untick only the middle
+   50% of checkboxes, *Top Half* / *Bottom Half* the first / last half, *All* every
+   mod. `Enabled:None` unticks everything and `Disabled:None` ticks everything.
 4. **Shift-select and drag.** Click a mod, shift-click another to select the range,
    then drag the block. Confirm the block moves together and keeps its order.
 5. **Single-mod move.** Right-click a mod and use each of the three move options.
@@ -82,11 +83,8 @@ Run these in order. If any fails, stop and check the corresponding file in `src/
    data (add a mod or reorder two that clearly conflict), launch, and confirm the game
    loads with the expected mods. Watch `FrostyModManager.log` for
    `Applied Mods in ...`.
-8. **Fast path.** Launch once so `ModData\<Pack>\Patch\mods.signature` is written.
-   Then move a mod past mods it does not conflict with, launch again, and look for
-   `Mod outcome unchanged - reusing existing ModData` in the log. Time both launches.
-9. **Safety check.** Reorder two mods that definitely touch the same asset. The log
-   must show a normal `Applied Mods` rebuild, not the reuse message.
+8. **Reorder and launch.** Reorder mods, launch, and confirm the log shows a normal
+   `Applied Mods in ...` rebuild every time the order changes (same as upstream).
 
 ## If something breaks
 
@@ -95,7 +93,3 @@ Run these in order. If any fails, stop and check the corresponding file in `src/
   `MainWindow.xaml.cs`.
 - A build error about `BrandingWindow` means the `.csproj` edit did not apply; the
   `Page` and `Compile` entries must both be present.
-- A build error about `ModOutcomeSignature` means the `FrostyModSupport.csproj` edit
-  did not apply.
-- To disable the fast path without rebuilding, delete `mods.signature` next to
-  `mods.json`; the manager then always rebuilds, exactly like upstream.

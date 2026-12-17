@@ -35,23 +35,22 @@ The right-click selects the mod under the cursor first, so the action always tar
 what you clicked rather than a stale selection. Position is visual: Top is the first
 row in the list even when Load Order is set to `Priority`.
 
-## Selection dropdown
+## Enabled / Disabled dropdowns
 
-The `Select:` combo next to the remove button applies a selection and then resets
-itself, so the same option can be picked again immediately.
+The `Enabled:` and `Disabled:` combos next to the remove button manage the enable
+checkboxes of the applied mods (they no longer change the list selection).
 
-| Option | Selects (0-based, `n` = number of applied mods) |
-| --- | --- |
-| Select all | `0` to `n-1` |
-| Select top half | `0` to `ceil(n/2)-1` |
-| Select middle half | `n/4` to `3n/4-1` |
-| Select bottom half | `n/2` to `n-1` |
-| Select none | nothing |
+| Option | Range (0-based, `n` = number of applied mods) |
+|---|---|
+| All | `0` to `n-1` |
+| Top Half | `0` to `ceil(n/2)-1` |
+| Middle Half | `n/4` to `3n/4-1` |
+| Bottom Half | `n/2` to `n-1` |
+| None | whole list, opposite state (see below) |
 
-The three window options overlap deliberately. To bisect a broken list: select and
-disable the top half, launch; if the problem is gone it is in that half, otherwise
-re-enable and try the bottom half. The middle half helps when the fault sits across
-the boundary of the other two.
+`Enabled:<range>` ticks the checkboxes in that range, `Disabled:<range>` unticks them.
+Mods outside the range are left alone. `Enabled:None` unticks every mod and
+`Disabled:None` ticks every mod. Mods that were not found are skipped.
 
 ## Branding
 

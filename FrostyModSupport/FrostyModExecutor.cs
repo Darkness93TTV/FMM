@@ -1048,7 +1048,6 @@ namespace Frosty.ModSupport
             Logger.Log("Loading Mods");
 
             bool needsModding = false;
-            bool samePatch = true;
             if (!File.Exists(Path.Combine(modDataPath, patchPath, "mods.json")))
                 needsModding = true;
             else
@@ -1058,22 +1057,8 @@ namespace Frosty.ModSupport
 
                 // check if the mod data needs recreating
                 // ie. mod change or patch
-                samePatch = IsSamePatch(modDataPath + patchPath);
-                if (!samePatch || !oldModInfoList.SequenceEqual(currentModInfoList))
+                if (!IsSamePatch(modDataPath + patchPath) || !oldModInfoList.SequenceEqual(currentModInfoList))
                     needsModding = true;
-            }
-
-            // Fast path: the mod list changed, but the change may be a pure reorder that
-            // cannot affect the applied result. If the outcome signature still matches,
-            // reuse the existing ModData instead of rebuilding it from scratch.
-            if (needsModding && samePatch && File.Exists(Path.Combine(modDataPath, patchPath, "mods.json")))
-            {
-                if (CanReuseModData(modDataPath, patchPath, modPaths, rootPath))
-                {
-                    Logger.Log("Mod outcome unchanged - reusing existing ModData");
-                    App.Logger.Log("Mod outcome unchanged - reusing existing ModData");
-                    needsModding = false;
-                }
             }
 
             cancelToken.ThrowIfCancellationRequested();
@@ -1788,19 +1773,6 @@ namespace Frosty.ModSupport
                 // create the frosty mod list file
                 File.WriteAllText(Path.Combine(modDataPath, patchPath, "mods.json"), JsonConvert.SerializeObject(GenerateModInfoList(modPaths, rootPath), Formatting.Indented));
 
-                // remember which mods contributed to which resources so a later reorder
-                // that cannot change the result can skip the rebuild entirely
-                try
-                {
-                    string signature = ModOutcomeSignature.Compute(modPaths, rootPath);
-                    if (!string.IsNullOrEmpty(signature))
-                        File.WriteAllText(ModOutcomeSignature.GetPath(modDataPath, patchPath), signature);
-                }
-                catch (Exception ex)
-                {
-                    App.Logger.Log("Unable to write mod outcome signature: " + ex.Message);
-                }
-
                 // stopwatch
                 watch.Stop();
                 App.Logger.Log($"Applied Mods in {watch.Elapsed.Minutes}m {watch.Elapsed.Seconds}s");
@@ -2166,35 +2138,6 @@ namespace Frosty.ModSupport
                 return true;
             }
             return false;
-        }
-
-        /// <summary>
-        /// True when the stored outcome signature proves that the current mod order
-        /// produces exactly the same applied data as the existing ModData.
-        /// </summary>
-        private bool CanReuseModData(string modDataPath, string patchPath, string[] modPaths, string rootPath)
-        {
-            try
-            {
-                string signaturePath = ModOutcomeSignature.GetPath(modDataPath, patchPath);
-                if (!File.Exists(signaturePath))
-                    return false;
-
-                string cachedSignature = File.ReadAllText(signaturePath).Trim();
-                if (cachedSignature.Length == 0)
-                    return false;
-
-                string currentSignature = ModOutcomeSignature.Compute(modPaths, rootPath);
-                if (string.IsNullOrEmpty(currentSignature))
-                    return false;
-
-                return string.Equals(cachedSignature, currentSignature, StringComparison.Ordinal);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Log("Mod outcome signature check failed: " + ex.Message);
-                return false;
-            }
         }
 
         private bool IsSamePatch(string modPath)

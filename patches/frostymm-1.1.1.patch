@@ -190,7 +190,7 @@ index 0000000..03ac788
 +    }
 +}
 diff --git a/FrostyModManager/Windows/MainWindow.xaml b/FrostyModManager/Windows/MainWindow.xaml
-index a0db3c5..de2b623 100644
+index a0db3c5..6f2de73 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml
 +++ b/FrostyModManager/Windows/MainWindow.xaml
 @@ -400,6 +400,30 @@
@@ -224,29 +224,44 @@ index a0db3c5..de2b623 100644
              </Grid>
  
              <!-- Main Content -->
-@@ -1387,6 +1411,21 @@
+@@ -1387,6 +1411,36 @@
                                                          <Image Source="/FrostyModManager;component/Images/Remove.png"
                                                                 Margin="0,0,2,0" />
                                                      </Button>
-+                                                    <TextBlock Text="Select:"
++                                                    <TextBlock Text="Enabled:"
 +                                                               Margin="10,0,4,0"
 +                                                               VerticalAlignment="Center" />
-+                                                    <ComboBox x:Name="selectionComboBox"
-+                                                              Width="122"
++                                                    <ComboBox x:Name="enabledComboBox"
++                                                              Width="110"
 +                                                              Height="22"
 +                                                              Padding="4,2,4,2"
-+                                                              SelectionChanged="selectionComboBox_SelectionChanged"
-+                                                              ToolTip="Quickly select groups of mods for troubleshooting">
-+                                                        <ComboBoxItem Content="Select all" />
-+                                                        <ComboBoxItem Content="Select top half" />
-+                                                        <ComboBoxItem Content="Select middle half" />
-+                                                        <ComboBoxItem Content="Select bottom half" />
-+                                                        <ComboBoxItem Content="Select none" />
++                                                              SelectionChanged="enabledComboBox_SelectionChanged"
++                                                              ToolTip="Tick the checkboxes (enable) the chosen part of the mod list">
++                                                        <ComboBoxItem Content="All" />
++                                                        <ComboBoxItem Content="Top Half" />
++                                                        <ComboBoxItem Content="Middle Half" />
++                                                        <ComboBoxItem Content="Bottom Half" />
++                                                        <ComboBoxItem Content="None" />
++                                                    </ComboBox>
++                                                    <TextBlock Text="Disabled:"
++                                                               Margin="10,0,4,0"
++                                                               VerticalAlignment="Center" />
++                                                    <ComboBox x:Name="disabledComboBox"
++                                                              Width="110"
++                                                              Height="22"
++                                                              Padding="4,2,4,2"
++                                                              SelectionChanged="disabledComboBox_SelectionChanged"
++                                                              ToolTip="Untick the checkboxes (disable) the chosen part of the mod list">
++                                                        <ComboBoxItem Content="All" />
++                                                        <ComboBoxItem Content="Top Half" />
++                                                        <ComboBoxItem Content="Middle Half" />
++                                                        <ComboBoxItem Content="Bottom Half" />
++                                                        <ComboBoxItem Content="None" />
 +                                                    </ComboBox>
                                                  </StackPanel>
                                              </Border>
  
-@@ -1428,7 +1467,25 @@
+@@ -1428,7 +1482,25 @@
                                               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                               SelectionChanged="appliedModsList_SelectionChanged"
                                               SelectionMode="Extended"
@@ -272,7 +287,7 @@ index a0db3c5..de2b623 100644
                                          <ListBox.ItemTemplate>
                                              <DataTemplate>
                                                  <Grid>
-@@ -1462,6 +1519,8 @@
+@@ -1462,6 +1534,8 @@
                                                     BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                                  <Setter Property="DockPanel.Dock"
                                                          Value="Top" />
@@ -282,10 +297,10 @@ index a0db3c5..de2b623 100644
                                          </ListBox.ItemContainerStyle>
                                          <ListBox.ItemsPanel>
 diff --git a/FrostyModManager/Windows/MainWindow.xaml.cs b/FrostyModManager/Windows/MainWindow.xaml.cs
-index 05bff42..705c4cf 100644
+index 05bff42..648a402 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml.cs
 +++ b/FrostyModManager/Windows/MainWindow.xaml.cs
-@@ -1538,6 +1538,193 @@ namespace FrostyModManager
+@@ -1538,6 +1538,217 @@ namespace FrostyModManager
  
          private void appliedModsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => updateAppliedModButtons();
  
@@ -423,45 +438,69 @@ index 05bff42..705c4cf 100644
 +
 +        private void moveModBottomMenuItem_Click(object sender, RoutedEventArgs e) => MoveSelectedAppliedModTo(appliedModsList.Items.Count);
 +
-+        private void selectionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
++        // Returns the [start, end] index range (inclusive) for a dropdown choice, or null for an empty range.
++        // 0 = All, 1 = Top Half, 2 = Middle Half (middle 50%), 3 = Bottom Half, 4 = None
++        private static Tuple<int, int> GetHalfRange(int choice, int count)
 +        {
-+            if (selectionComboBox.SelectedIndex == -1)
++            if (count <= 0)
++                return null;
++
++            switch (choice)
++            {
++                case 0: return Tuple.Create(0, count - 1);
++                case 1: return Tuple.Create(0, ((count + 1) / 2) - 1);
++                case 2:
++                    int start = count / 4;
++                    return Tuple.Create(start, Math.Max(start, ((count * 3) / 4) - 1));
++                case 3: return Tuple.Create(count / 2, count - 1);
++                default: return null;
++            }
++        }
++
++        // Sets the enabled checkbox of the mods in the chosen range.
++        // "None" applies the opposite state to the whole list, so Enabled:None unticks everything
++        // and Disabled:None ticks everything.
++        private void ApplyEnabledState(ComboBox box, bool enable)
++        {
++            if (box.SelectedIndex == -1 || selectedPack == null)
 +                return;
 +
-+            int count = appliedModsList.Items.Count;
-+            appliedModsList.SelectedItems.Clear();
++            int choice = box.SelectedIndex;
++            List<FrostyAppliedMod> mods = selectedPack.AppliedMods;
 +
-+            int start = 0;
-+            int end = -1;
-+
-+            switch (selectionComboBox.SelectedIndex)
++            bool value = enable;
++            Tuple<int, int> range;
++            if (choice == 4)
 +            {
-+                case 0: // Select all
-+                    start = 0;
-+                    end = count - 1;
-+                    break;
-+                case 1: // Select top half
-+                    start = 0;
-+                    end = ((count + 1) / 2) - 1;
-+                    break;
-+                case 2: // Select middle half (the middle 50% of the list)
-+                    start = count / 4;
-+                    end = Math.Max(start, ((count * 3) / 4) - 1);
-+                    break;
-+                case 3: // Select bottom half
-+                    start = count / 2;
-+                    end = count - 1;
-+                    break;
-+                case 4: // Select none
-+                    break;
++                value = !enable;
++                range = GetHalfRange(0, mods.Count);
++            }
++            else
++            {
++                range = GetHalfRange(choice, mods.Count);
 +            }
 +
-+            for (int i = start; i <= end && i < count; i++)
-+                appliedModsList.SelectedItems.Add(appliedModsList.Items[i]);
++            if (range != null)
++            {
++                for (int i = range.Item1; i <= range.Item2 && i < mods.Count; i++)
++                {
++                    // mods that could not be found cannot be toggled
++                    if (mods[i].IsFound)
++                        mods[i].IsEnabled = value;
++                }
++            }
 +
-+            selectionComboBox.SelectedIndex = -1;
++            // reset the dropdown so the same option can be picked again
++            box.SelectedIndex = -1;
++
++            appliedModsList.Items.Refresh();
++            selectedPack.Refresh();
 +            updateAppliedModButtons();
 +        }
++
++        private void enabledComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyEnabledState(enabledComboBox, true);
++
++        private void disabledComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => ApplyEnabledState(disabledComboBox, false);
 +
 +        #endregion
 +
@@ -479,312 +518,3 @@ index 05bff42..705c4cf 100644
          private void updateAppliedModButtons()
          {
              if (appliedModsList.SelectedItem != null)
-diff --git a/FrostyModSupport/FrostyModExecutor.cs b/FrostyModSupport/FrostyModExecutor.cs
-index 16de971..7a6f9be 100644
---- a/FrostyModSupport/FrostyModExecutor.cs
-+++ b/FrostyModSupport/FrostyModExecutor.cs
-@@ -1048,6 +1048,7 @@ namespace Frosty.ModSupport
-             Logger.Log("Loading Mods");
- 
-             bool needsModding = false;
-+            bool samePatch = true;
-             if (!File.Exists(Path.Combine(modDataPath, patchPath, "mods.json")))
-                 needsModding = true;
-             else
-@@ -1057,10 +1058,24 @@ namespace Frosty.ModSupport
- 
-                 // check if the mod data needs recreating
-                 // ie. mod change or patch
--                if (!IsSamePatch(modDataPath + patchPath) || !oldModInfoList.SequenceEqual(currentModInfoList))
-+                samePatch = IsSamePatch(modDataPath + patchPath);
-+                if (!samePatch || !oldModInfoList.SequenceEqual(currentModInfoList))
-                     needsModding = true;
-             }
- 
-+            // Fast path: the mod list changed, but the change may be a pure reorder that
-+            // cannot affect the applied result. If the outcome signature still matches,
-+            // reuse the existing ModData instead of rebuilding it from scratch.
-+            if (needsModding && samePatch && File.Exists(Path.Combine(modDataPath, patchPath, "mods.json")))
-+            {
-+                if (CanReuseModData(modDataPath, patchPath, modPaths, rootPath))
-+                {
-+                    Logger.Log("Mod outcome unchanged - reusing existing ModData");
-+                    App.Logger.Log("Mod outcome unchanged - reusing existing ModData");
-+                    needsModding = false;
-+                }
-+            }
-+
-             cancelToken.ThrowIfCancellationRequested();
-             if (needsModding)
-             {
-@@ -1773,6 +1788,19 @@ namespace Frosty.ModSupport
-                 // create the frosty mod list file
-                 File.WriteAllText(Path.Combine(modDataPath, patchPath, "mods.json"), JsonConvert.SerializeObject(GenerateModInfoList(modPaths, rootPath), Formatting.Indented));
- 
-+                // remember which mods contributed to which resources so a later reorder
-+                // that cannot change the result can skip the rebuild entirely
-+                try
-+                {
-+                    string signature = ModOutcomeSignature.Compute(modPaths, rootPath);
-+                    if (!string.IsNullOrEmpty(signature))
-+                        File.WriteAllText(ModOutcomeSignature.GetPath(modDataPath, patchPath), signature);
-+                }
-+                catch (Exception ex)
-+                {
-+                    App.Logger.Log("Unable to write mod outcome signature: " + ex.Message);
-+                }
-+
-                 // stopwatch
-                 watch.Stop();
-                 App.Logger.Log($"Applied Mods in {watch.Elapsed.Minutes}m {watch.Elapsed.Seconds}s");
-@@ -2140,6 +2168,35 @@ namespace Frosty.ModSupport
-             return false;
-         }
- 
-+        /// <summary>
-+        /// True when the stored outcome signature proves that the current mod order
-+        /// produces exactly the same applied data as the existing ModData.
-+        /// </summary>
-+        private bool CanReuseModData(string modDataPath, string patchPath, string[] modPaths, string rootPath)
-+        {
-+            try
-+            {
-+                string signaturePath = ModOutcomeSignature.GetPath(modDataPath, patchPath);
-+                if (!File.Exists(signaturePath))
-+                    return false;
-+
-+                string cachedSignature = File.ReadAllText(signaturePath).Trim();
-+                if (cachedSignature.Length == 0)
-+                    return false;
-+
-+                string currentSignature = ModOutcomeSignature.Compute(modPaths, rootPath);
-+                if (string.IsNullOrEmpty(currentSignature))
-+                    return false;
-+
-+                return string.Equals(cachedSignature, currentSignature, StringComparison.Ordinal);
-+            }
-+            catch (Exception ex)
-+            {
-+                App.Logger.Log("Mod outcome signature check failed: " + ex.Message);
-+                return false;
-+            }
-+        }
-+
-         private bool IsSamePatch(string modPath)
-         {
-             string baseLayoutPath = fs.ResolvePath("native_patch/layout.toc");
-diff --git a/FrostyModSupport/FrostyModSupport.csproj b/FrostyModSupport/FrostyModSupport.csproj
-index 8be0f2a..8dda0b4 100644
---- a/FrostyModSupport/FrostyModSupport.csproj
-+++ b/FrostyModSupport/FrostyModSupport.csproj
-@@ -81,6 +81,7 @@
-     <Compile Include="Actions\HeatBundle.cs" />
-     <Compile Include="FrostyLegacy.cs" />
-     <Compile Include="FrostyModExecutor.cs" />
-+    <Compile Include="ModOutcomeSignature.cs" />
-     <Compile Include="Actions\FifaBundle.cs" />
-     <Compile Include="Actions\ManifestBundle.cs" />
-     <Compile Include="Actions\Standard.cs" />
-diff --git a/FrostyModSupport/ModOutcomeSignature.cs b/FrostyModSupport/ModOutcomeSignature.cs
-new file mode 100644
-index 0000000..b788170
---- /dev/null
-+++ b/FrostyModSupport/ModOutcomeSignature.cs
-@@ -0,0 +1,197 @@
-+using Frosty.Core.Mod;
-+using System;
-+using System.Collections.Generic;
-+using System.IO;
-+using System.Security.Cryptography;
-+using System.Text;
-+using System.Threading.Tasks;
-+
-+namespace Frosty.ModSupport
-+{
-+    /// <summary>
-+    /// Computes a fingerprint of the *effective result* of applying an ordered mod list.
-+    ///
-+    /// Frosty rebuilds the whole ModData tree whenever the order of the applied mods
-+    /// changes, even when the change cannot affect the game data (for example moving a
-+    /// mod past mods it shares no resources with). This signature records which mods
-+    /// contribute to which resource, in application order, so a launch can prove the
-+    /// result is unchanged and reuse the existing ModData instead of rebuilding it.
-+    ///
-+    /// Absolute load order is deliberately not part of the fingerprint: only the
-+    /// relative order of mods that touch the same resource can change the output.
-+    /// Only mod resource tables are read, never the resource payloads, so building the
-+    /// signature is cheap compared to a full apply.
-+    /// </summary>
-+    internal static class ModOutcomeSignature
-+    {
-+        public const string SignatureFileName = "mods.signature";
-+
-+        private sealed class ModSegment
-+        {
-+            public string Identity;
-+            public List<KeyValuePair<string, string>> Entries;
-+        }
-+
-+        public static string GetPath(string modDataPath, string patchPath)
-+        {
-+            return Path.Combine(Path.Combine(modDataPath, patchPath), SignatureFileName);
-+        }
-+
-+        /// <summary>
-+        /// Returns a hex digest, or null when the mod list cannot be fingerprinted
-+        /// safely (missing file, legacy mod, unreadable collection). A null result
-+        /// always falls back to a normal rebuild.
-+        /// </summary>
-+        public static string Compute(string[] modPaths, string rootPath)
-+        {
-+            if (modPaths == null || modPaths.Length == 0)
-+                return null;
-+
-+            ModSegment[] segments = new ModSegment[modPaths.Length];
-+
-+            try
-+            {
-+                ParallelOptions options = new ParallelOptions
-+                {
-+                    MaxDegreeOfParallelism = Math.Max(1, Math.Min(Environment.ProcessorCount, 8))
-+                };
-+
-+                Parallel.For(0, modPaths.Length, options, i =>
-+                {
-+                    segments[i] = Collect(modPaths[i], rootPath);
-+                });
-+            }
-+            catch
-+            {
-+                return null;
-+            }
-+
-+            Dictionary<string, List<string>> contributors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-+            List<string> inventory = new List<string>(modPaths.Length);
-+
-+            foreach (ModSegment segment in segments)
-+            {
-+                if (segment == null || segment.Identity == null)
-+                    return null;
-+
-+                inventory.Add(segment.Identity);
-+
-+                foreach (KeyValuePair<string, string> entry in segment.Entries)
-+                {
-+                    if (!contributors.TryGetValue(entry.Key, out List<string> list))
-+                    {
-+                        list = new List<string>();
-+                        contributors.Add(entry.Key, list);
-+                    }
-+
-+                    // entries are appended in mod application order, so each list
-+                    // captures the only ordering that can affect the output
-+                    list.Add(entry.Value);
-+                }
-+            }
-+
-+            // the set of installed mods matters, but their global order does not
-+            inventory.Sort(StringComparer.Ordinal);
-+
-+            List<string> keys = new List<string>(contributors.Keys);
-+            keys.Sort(StringComparer.Ordinal);
-+
-+            StringBuilder canonical = new StringBuilder(keys.Count * 48);
-+            canonical.Append("inventory\n");
-+            foreach (string identity in inventory)
-+                canonical.Append(identity).Append('\n');
-+
-+            foreach (string key in keys)
-+            {
-+                canonical.Append("resource ").Append(key).Append('\n');
-+                foreach (string contributor in contributors[key])
-+                    canonical.Append(contributor).Append('\n');
-+            }
-+
-+            using (SHA256 sha = SHA256.Create())
-+                return ToHex(sha.ComputeHash(Encoding.UTF8.GetBytes(canonical.ToString())));
-+        }
-+
-+        private static ModSegment Collect(string relativePath, string rootPath)
-+        {
-+            ModSegment segment = new ModSegment { Entries = new List<KeyValuePair<string, string>>() };
-+
-+            FileInfo fi = new FileInfo(Path.Combine(rootPath, relativePath));
-+            if (!fi.Exists)
-+                return null;
-+
-+            string fileFingerprint = fi.Length.ToString("X") + ":" + fi.LastWriteTimeUtc.Ticks.ToString("X");
-+
-+            if (fi.Extension.Equals(".fbmod", StringComparison.OrdinalIgnoreCase))
-+            {
-+                FrostyMod mod = new FrostyMod(fi.FullName);
-+
-+                // legacy mods do not expose a resource table we can trust, so never
-+                // take the fast path for them
-+                if (!mod.NewFormat)
-+                    return null;
-+
-+                segment.Identity = fileFingerprint + "|" + relativePath;
-+                AddResources(segment.Entries, mod, fileFingerprint);
-+            }
-+            else if (fi.Extension.Equals(".fbcollection", StringComparison.OrdinalIgnoreCase))
-+            {
-+                FrostyModCollection collection = new FrostyModCollection(fi.FullName);
-+                if (!collection.IsValid)
-+                    return null;
-+
-+                segment.Identity = fileFingerprint + "|" + relativePath;
-+                foreach (FrostyMod mod in collection.Mods)
-+                    AddResources(segment.Entries, mod, fileFingerprint);
-+            }
-+            else
-+            {
-+                return null;
-+            }
-+
-+            return segment;
-+        }
-+
-+        private static void AddResources(List<KeyValuePair<string, string>> entries, FrostyMod mod, string fileFingerprint)
-+        {
-+            if (mod.Resources == null)
-+                return;
-+
-+            foreach (BaseModResource resource in mod.Resources)
-+            {
-+                string key = resource.Type + "|" + (resource.Name ?? "");
-+
-+                List<int> bundles = new List<int>(resource.AddedBundles);
-+                bundles.Sort();
-+
-+                StringBuilder record = new StringBuilder(96);
-+                record.Append(fileFingerprint).Append('|')
-+                      .Append(mod.Filename ?? "").Append('|')
-+                      .Append(ToHex(resource.Sha1.ToByteArray())).Append('|')
-+                      .Append(resource.Handler).Append('|')
-+                      .Append(resource.IsModified ? '1' : '0')
-+                      .Append(resource.IsAdded ? '1' : '0')
-+                      .Append(resource.IsTocChunk ? '1' : '0')
-+                      .Append('|')
-+                      .Append(resource.UserData ?? "");
-+
-+                foreach (int bundle in bundles)
-+                    record.Append(',').Append(bundle);
-+
-+                entries.Add(new KeyValuePair<string, string>(key, record.ToString()));
-+            }
-+        }
-+
-+        private static string ToHex(byte[] bytes)
-+        {
-+            if (bytes == null)
-+                return "";
-+
-+            StringBuilder sb = new StringBuilder(bytes.Length * 2);
-+            foreach (byte b in bytes)
-+                sb.Append(b.ToString("x2"));
-+
-+            return sb.ToString();
-+        }
-+    }
-+}

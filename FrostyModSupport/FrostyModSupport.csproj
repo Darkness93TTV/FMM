@@ -81,7 +81,6 @@
     <Compile Include="Actions\HeatBundle.cs" />
     <Compile Include="FrostyLegacy.cs" />
     <Compile Include="FrostyModExecutor.cs" />
-    <Compile Include="ModOutcomeSignature.cs" />
     <Compile Include="Actions\FifaBundle.cs" />
     <Compile Include="Actions\ManifestBundle.cs" />
     <Compile Include="Actions\Standard.cs" />
