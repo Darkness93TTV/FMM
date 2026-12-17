@@ -80,13 +80,13 @@ jobs:
           }
 
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path "$out\*" -DestinationPath "dist\FrostyMM-1.1.0-windows-x64.zip" -Force
+          Compress-Archive -Path "$out\*" -DestinationPath "dist\FrostyMM-1.1.1-windows-x64.zip" -Force
           Get-ChildItem dist | Format-Table Name, Length
 
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: FrostyMM-1.1.0-windows-x64
-          path: dist/FrostyMM-1.1.0-windows-x64.zip
+          name: FrostyMM-1.1.1-windows-x64
+          path: dist/FrostyMM-1.1.1-windows-x64.zip
           if-no-files-found: error
           retention-days: 90
