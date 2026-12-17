@@ -291,6 +291,14 @@ namespace Frosty.ModSupport
             return fs.GetManifestBundle(name);
         }
 
+        private ManifestBundleInfo GetManifestBundleFast(int nameHash)
+        {
+            Dictionary<int, ManifestBundleInfo> index = manifestBundleIndex;
+            if (index != null && index.TryGetValue(nameHash, out ManifestBundleInfo found))
+                return found;
+            return fs.GetManifestBundle(nameHash);
+        }
+
         private ManifestChunkInfo GetManifestChunkFast(Guid id)
         {
             Dictionary<Guid, ManifestChunkInfo> index = manifestChunkIndex;

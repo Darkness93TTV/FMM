@@ -727,7 +727,7 @@ index 5b06199..30ea0bb 100644
                                  uint totalSize = 0;
                                  uint offset = fi.offset;
 diff --git a/FrostyModSupport/FrostyModExecutor.cs b/FrostyModSupport/FrostyModExecutor.cs
-index 16de971..848f3b8 100644
+index 16de971..0818141 100644
 --- a/FrostyModSupport/FrostyModExecutor.cs
 +++ b/FrostyModSupport/FrostyModExecutor.cs
 @@ -1,6 +1,7 @@
@@ -738,7 +738,7 @@ index 16de971..848f3b8 100644
  using Frosty.Hash;
  using FrostySdk;
  using FrostySdk.Interfaces;
-@@ -234,6 +235,84 @@ namespace Frosty.ModSupport
+@@ -234,6 +235,92 @@ namespace Frosty.ModSupport
              return resources;
          }
  
@@ -798,6 +798,14 @@ index 16de971..848f3b8 100644
 +            return fs.GetManifestBundle(name);
 +        }
 +
++        private ManifestBundleInfo GetManifestBundleFast(int nameHash)
++        {
++            Dictionary<int, ManifestBundleInfo> index = manifestBundleIndex;
++            if (index != null && index.TryGetValue(nameHash, out ManifestBundleInfo found))
++                return found;
++            return fs.GetManifestBundle(nameHash);
++        }
++
 +        private ManifestChunkInfo GetManifestChunkFast(Guid id)
 +        {
 +            Dictionary<Guid, ManifestChunkInfo> index = manifestChunkIndex;
@@ -823,7 +831,7 @@ index 16de971..848f3b8 100644
          private void ReportProgress(int current, int total)
          {
              if (total > 0)
-@@ -1048,12 +1127,13 @@ namespace Frosty.ModSupport
+@@ -1048,12 +1135,13 @@ namespace Frosty.ModSupport
              Logger.Log("Loading Mods");
  
              bool needsModding = false;
@@ -838,7 +846,7 @@ index 16de971..848f3b8 100644
  
                  // check if the mod data needs recreating
                  // ie. mod change or patch
-@@ -1065,19 +1145,38 @@ namespace Frosty.ModSupport
+@@ -1065,19 +1153,38 @@ namespace Frosty.ModSupport
              if (needsModding)
              {
                  cancelToken.ThrowIfCancellationRequested();
@@ -865,10 +873,7 @@ index 16de971..848f3b8 100644
 +                        catFiles.Add("native_data/" + catalogName + "/cas.cat");
 +                        catFiles.Add("native_patch/" + catalogName + "/cas.cat");
 +                    }
- 
--                        entries = LoadCatalog("native_patch/" + catalogName + "/cas.cat", out hash);
--                        if (entries != null)
--                            resources.Add(hash, entries);
++
 +                    Dictionary<int, Dictionary<uint, CatResourceEntry>>[] loadedCats = new Dictionary<int, Dictionary<uint, CatResourceEntry>>[catFiles.Count];
 +                    int[] loadedCatHashes = new int[catFiles.Count];
 +                    Parallel.For(0, catFiles.Count, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, i =>
@@ -876,7 +881,10 @@ index 16de971..848f3b8 100644
 +                        loadedCats[i] = LoadCatalog(catFiles[i], out int catHash);
 +                        loadedCatHashes[i] = catHash;
 +                    });
-+
+ 
+-                        entries = LoadCatalog("native_patch/" + catalogName + "/cas.cat", out hash);
+-                        if (entries != null)
+-                            resources.Add(hash, entries);
 +                    for (int i = 0; i < catFiles.Count; i++)
 +                    {
 +                        if (loadedCats[i] != null)
@@ -884,7 +892,7 @@ index 16de971..848f3b8 100644
                      }
                  }
  
-@@ -1086,50 +1185,68 @@ namespace Frosty.ModSupport
+@@ -1086,50 +1193,68 @@ namespace Frosty.ModSupport
                  rm.Initialize();
  
                  cancelToken.ThrowIfCancellationRequested();
@@ -969,7 +977,7 @@ index 16de971..848f3b8 100644
  
                  // apply handlers
                  RuntimeResources runtimeResources = new RuntimeResources();
-@@ -1156,8 +1273,7 @@ namespace Frosty.ModSupport
+@@ -1156,8 +1281,7 @@ namespace Frosty.ModSupport
                  ProcessModResources(runtimeResources);
  
                  cancelToken.ThrowIfCancellationRequested();
@@ -979,7 +987,7 @@ index 16de971..848f3b8 100644
  
                  List<SymLinkStruct> cmdArgs = new List<SymLinkStruct>();
                  bool newInstallation = false;
-@@ -1301,8 +1417,7 @@ namespace Frosty.ModSupport
+@@ -1301,8 +1425,7 @@ namespace Frosty.ModSupport
  
                  // modify tocs and sbs
                  cancelToken.ThrowIfCancellationRequested();
@@ -989,7 +997,7 @@ index 16de971..848f3b8 100644
  
                  cmdArgs.Clear();
  
-@@ -1458,13 +1573,15 @@ namespace Frosty.ModSupport
+@@ -1458,13 +1581,15 @@ namespace Frosty.ModSupport
                              fs.AddManifestBundle(new ManifestBundleInfo() { hash = Fnv1.HashString(bundleName) });
                      }
                      
@@ -1006,7 +1014,7 @@ index 16de971..848f3b8 100644
                          string catalog;
                          if (manifestBundle.files.Count == 0)
                          {
-@@ -1481,11 +1598,26 @@ namespace Frosty.ModSupport
+@@ -1481,11 +1606,26 @@ namespace Frosty.ModSupport
                          tasks[catalog].Add(bundle);
                      }
  
@@ -1037,7 +1045,7 @@ index 16de971..848f3b8 100644
                      });
  
                      foreach (ManifestBundleAction action in actions)
-@@ -1511,7 +1643,7 @@ namespace Frosty.ModSupport
+@@ -1511,7 +1651,7 @@ namespace Frosty.ModSupport
                          foreach (Guid id in modifiedBundles[chunksBundleHash].Modify.Chunks)
                          {
                              ChunkAssetEntry entry = modifiedChunks[id];
@@ -1046,7 +1054,7 @@ index 16de971..848f3b8 100644
  
                              if (ci != null)
                              {
-@@ -1623,8 +1755,7 @@ namespace Frosty.ModSupport
+@@ -1623,8 +1763,7 @@ namespace Frosty.ModSupport
                  // reset threadpool
                  ThreadPool.SetMaxThreads(workerThreads, completionPortThreads);
  
@@ -1056,7 +1064,7 @@ index 16de971..848f3b8 100644
                  
                  int totalEntries = casData.GetEntryCount();
                  int currentEntry = 0;
-@@ -1671,8 +1802,7 @@ namespace Frosty.ModSupport
+@@ -1671,8 +1810,7 @@ namespace Frosty.ModSupport
                  
                  cancelToken.ThrowIfCancellationRequested();
  
@@ -1066,7 +1074,7 @@ index 16de971..848f3b8 100644
  
                  // finally copy in the left over patch data
                  CopyFileIfRequired(fs.BasePath + patchPath + "/initfs_win32", modDataPath + patchPath + "/initfs_win32");
-@@ -1771,10 +1901,11 @@ namespace Frosty.ModSupport
+@@ -1771,10 +1909,11 @@ namespace Frosty.ModSupport
                  }
  
                  // create the frosty mod list file
@@ -1079,7 +1087,7 @@ index 16de971..848f3b8 100644
                  App.Logger.Log($"Applied Mods in {watch.Elapsed.Minutes}m {watch.Elapsed.Seconds}s");
              }
              else
-@@ -1845,24 +1976,33 @@ namespace Frosty.ModSupport
+@@ -1845,24 +1984,33 @@ namespace Frosty.ModSupport
              }
          }
  
@@ -1098,14 +1106,14 @@ index 16de971..848f3b8 100644
 -                FrostyMod fmod = new FrostyMod(fi.FullName);
 -                ModInfo modInfo;
 +                FrostyModDetails details = null;
- 
--                if (fmod.NewFormat)
++
 +                using (FrostyModReader reader = new FrostyModReader(new FileStream(fi.FullName, FileMode.Open, FileAccess.Read)))
 +                {
 +                    if (reader.IsValid)
 +                        details = reader.ReadModDetails();
 +                }
-+
+ 
+-                if (fmod.NewFormat)
 +                ModInfo modInfo;
 +                if (details != null)
                  {
@@ -1122,7 +1130,7 @@ index 16de971..848f3b8 100644
                          FileName = path
                      };
                  }
-@@ -1894,11 +2034,12 @@ namespace Frosty.ModSupport
+@@ -1894,11 +2042,12 @@ namespace Frosty.ModSupport
                              FileName = path
                          };
                      }
