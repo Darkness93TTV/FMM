@@ -1048,12 +1048,13 @@ namespace Frosty.ModSupport
             Logger.Log("Loading Mods");
 
             bool needsModding = false;
+            List<ModInfo> currentModInfoList = null;
             if (!File.Exists(Path.Combine(modDataPath, patchPath, "mods.json")))
                 needsModding = true;
             else
             {
                 List<ModInfo> oldModInfoList = JsonConvert.DeserializeObject<List<ModInfo>>(File.ReadAllText(Path.Combine(modDataPath, patchPath, "mods.json")));
-                List<ModInfo> currentModInfoList = GenerateModInfoList(modPaths, rootPath);
+                currentModInfoList = GenerateModInfoList(modPaths, rootPath);
 
                 // check if the mod data needs recreating
                 // ie. mod change or patch
@@ -1066,6 +1067,14 @@ namespace Frosty.ModSupport
             {
                 cancelToken.ThrowIfCancellationRequested();
                 Logger.Log("Initializing Resources");
+
+                // Use the whole machine for the rebuild: start the worker pool at one thread per
+                // logical core (avoids the slow thread ramp-up) and keep the garbage collector
+                // from stopping the world while large mod data is held in memory. Both scale
+                // with the CPU/RAM of the machine it runs on.
+                ThreadPool.GetMinThreads(out int minWorkerThreads, out int minCompletionThreads);
+                ThreadPool.SetMinThreads(Math.Max(minWorkerThreads, Environment.ProcessorCount), minCompletionThreads);
+                try { System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; } catch { }
 
                 if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
                 {
@@ -1096,21 +1105,29 @@ namespace Frosty.ModSupport
                 Logger.Log("Loading Mods");
                 App.Logger.Log("Loading Mods");
 
-                // Get Full Modlist
-                List<FrostyMod> modList = new List<FrostyMod>();
-                foreach (string path in modPaths)
+                // Get Full Modlist (loaded in parallel, results kept in mod list order;
+                // images are not needed here so they are not decoded)
+                List<FrostyMod>[] loadedMods = new List<FrostyMod>[modPaths.Length];
+                Parallel.For(0, modPaths.Length, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, index =>
                 {
-                    FileInfo fi = new FileInfo(Path.Combine(rootPath, path));
+                    FileInfo fi = new FileInfo(Path.Combine(rootPath, modPaths[index]));
+                    List<FrostyMod> loaded = new List<FrostyMod>();
 
                     if (fi.Extension == ".fbmod")
-                        modList.Add(new FrostyMod(fi.FullName));
+                        loaded.Add(new FrostyMod(fi.FullName, false));
 
                     else if (fi.Extension == ".fbcollection")
                     {
                         foreach (FrostyMod mod in new FrostyModCollection(fi.FullName).Mods)
-                            modList.Add(mod);
+                            loaded.Add(mod);
                     }
-                }
+
+                    loadedMods[index] = loaded;
+                });
+
+                List<FrostyMod> modList = new List<FrostyMod>();
+                foreach (List<FrostyMod> loaded in loadedMods)
+                    modList.AddRange(loaded);
 
                 // Load Mod Resources
                 int currentMod = 0;
@@ -1771,7 +1788,7 @@ namespace Frosty.ModSupport
                 }
 
                 // create the frosty mod list file
-                File.WriteAllText(Path.Combine(modDataPath, patchPath, "mods.json"), JsonConvert.SerializeObject(GenerateModInfoList(modPaths, rootPath), Formatting.Indented));
+                File.WriteAllText(Path.Combine(modDataPath, patchPath, "mods.json"), JsonConvert.SerializeObject(currentModInfoList ?? GenerateModInfoList(modPaths, rootPath), Formatting.Indented));
 
                 // stopwatch
                 watch.Stop();
@@ -1845,24 +1862,33 @@ namespace Frosty.ModSupport
             }
         }
 
+        // Reads only the mod manifests (no image decoding), in parallel across all cores.
+        // Results are stored by index so the order matches the mod list exactly.
         private List<ModInfo> GenerateModInfoList(string[] modPaths, string rootPath)
         {
-            List<ModInfo> modInfoList = new List<ModInfo>();
+            ModInfo[] modInfoList = new ModInfo[modPaths.Length];
 
-            foreach (string path in modPaths)
+            Parallel.For(0, modPaths.Length, new ParallelOptions() { MaxDegreeOfParallelism = Environment.ProcessorCount }, index =>
             {
+                string path = modPaths[index];
                 FileInfo fi = new FileInfo(Path.Combine(rootPath, path));
-                FrostyMod fmod = new FrostyMod(fi.FullName);
-                ModInfo modInfo;
+                FrostyModDetails details = null;
 
-                if (fmod.NewFormat)
+                using (FrostyModReader reader = new FrostyModReader(new FileStream(fi.FullName, FileMode.Open, FileAccess.Read)))
+                {
+                    if (reader.IsValid)
+                        details = reader.ReadModDetails();
+                }
+
+                ModInfo modInfo;
+                if (details != null)
                 {
                     modInfo = new ModInfo
                     {
-                        Name = fmod.ModDetails.Title,
-                        Version = fmod.ModDetails.Version,
-                        Category = fmod.ModDetails.Category,
-                        Link = fmod.ModDetails.Link,
+                        Name = details.Title,
+                        Version = details.Version,
+                        Category = details.Category,
+                        Link = details.Link,
                         FileName = path
                     };
                 }
@@ -1894,11 +1920,12 @@ namespace Frosty.ModSupport
                             FileName = path
                         };
                     }
-
                 }
-                modInfoList.Add(modInfo);
-            }
-            return modInfoList;
+
+                modInfoList[index] = modInfo;
+            });
+
+            return new List<ModInfo>(modInfoList);
         }
 
         private void WriteArchiveData(string catalog, CasDataEntry casDataEntry)

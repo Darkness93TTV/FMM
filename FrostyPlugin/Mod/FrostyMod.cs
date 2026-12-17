@@ -74,7 +74,16 @@ namespace Frosty.Core.Mod
         /// <summary>
         /// Constructor for new binary format
         /// </summary>
-        public FrostyMod(string inFilename)
+        public FrostyMod(string inFilename) : this(inFilename, true)
+        {
+        }
+
+        /// <summary>
+        /// Constructor for new binary format. When loadImages is false the icon and
+        /// screenshots are not decoded, which is much cheaper for callers (such as the
+        /// mod apply) that only need details and resources.
+        /// </summary>
+        public FrostyMod(string inFilename, bool loadImages)
         {
             FileInfo fi = new FileInfo(inFilename);
             Filename = fi.Name;
@@ -90,13 +99,17 @@ namespace Frosty.Core.Mod
                     ModDetails = reader.ReadModDetails();
 
                     resources = reader.ReadResources();
-                    ModDetails.SetIcon(reader.GetResourceData(resources[0]));
 
-                    for (int i = 0; i < 4; i++)
+                    if (loadImages)
                     {
-                        byte[] buf = reader.GetResourceData(resources[i + 1]);
-                        if (buf != null)
-                            ModDetails.AddScreenshot(buf);
+                        ModDetails.SetIcon(reader.GetResourceData(resources[0]));
+
+                        for (int i = 0; i < 4; i++)
+                        {
+                            byte[] buf = reader.GetResourceData(resources[i + 1]);
+                            if (buf != null)
+                                ModDetails.AddScreenshot(buf);
+                        }
                     }
                 }
             }
