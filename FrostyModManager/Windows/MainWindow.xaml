@@ -1389,7 +1389,7 @@
                                                 Header="Applied Mods">
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="Auto" MinHeight="26" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
 
@@ -1400,9 +1400,9 @@
                                             <Border Background="{StaticResource ControlBackground}"
                                                     DockPanel.Dock="Left"
                                                     RenderOptions.EdgeMode="Aliased">
-                                                <StackPanel VerticalAlignment="Center"
+                                                <WrapPanel VerticalAlignment="Center"
                                                             Orientation="Horizontal"
-                                                            Margin="4,0,4,0">
+                                                            Margin="4,1,4,1">
                                                     <!-- Down Button -->
                                                     <Button x:Name="downButton"
                                                             IsEnabled="False"
@@ -1438,6 +1438,7 @@
                                                                    Margin="2,-3,4,0"
                                                                    VerticalAlignment="Center" />
                                                     </Button>
+                                                    <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="Enabled:"
                                                                Margin="10,0,4,0"
                                                                VerticalAlignment="Center" />
@@ -1453,6 +1454,8 @@
                                                         <ComboBoxItem Content="Bottom Half" />
                                                         <ComboBoxItem Content="None" />
                                                     </ComboBox>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="Disabled:"
                                                                Margin="10,0,4,0"
                                                                VerticalAlignment="Center" />
@@ -1468,6 +1471,7 @@
                                                         <ComboBoxItem Content="Bottom Half" />
                                                         <ComboBoxItem Content="None" />
                                                     </ComboBox>
+                                                    </StackPanel>
                                                 </StackPanel>
                                             </Border>
 
@@ -1492,7 +1496,7 @@
                                                         <ComboBoxItem Content="Priority"
                                                                       ToolTip="Top Overrides Bottom" />
                                                     </ComboBox>
-                                                </StackPanel>
+                                                </WrapPanel>
                                             </Border>
 
                                             <!-- Filler -->
@@ -1520,6 +1524,7 @@
                                              SelectionMode="Extended"
                                              AllowDrop="True"
                                              PreviewMouseLeftButtonDown="appliedModsList_PreviewMouseLeftButtonDown"
+                                             PreviewKeyDown="appliedModsList_PreviewKeyDown"
                                              PreviewMouseMove="appliedModsList_PreviewMouseMove"
                                              PreviewMouseRightButtonDown="appliedModsList_PreviewMouseRightButtonDown"
                                              PreviewMouseLeftButtonUp="appliedModsList_PreviewMouseLeftButtonUp"

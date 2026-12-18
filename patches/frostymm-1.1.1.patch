@@ -39,17 +39,19 @@ index 9267e34..bef9f7e 100644
    <ItemGroup>
      <Resource Include="Images\Down.png" />
 diff --git a/FrostyModManager/FrostyPack.cs b/FrostyModManager/FrostyPack.cs
-index 46801b0..47599c3 100644
+index 46801b0..94a59f5 100644
 --- a/FrostyModManager/FrostyPack.cs
 +++ b/FrostyModManager/FrostyPack.cs
-@@ -1,5 +1,6 @@
+@@ -1,6 +1,8 @@
  ﻿using Frosty.Core;
  using Frosty.Core.Mod;
 +using System;
  using System.Collections.Generic;
++using System.Linq;
  using System.Text;
  using System.Windows;
-@@ -49,8 +50,53 @@ namespace FrostyModManager
+ 
+@@ -49,8 +51,78 @@ namespace FrostyModManager
              AppliedModsUpdated?.Invoke(this, new RoutedEventArgs());
          }
  
@@ -59,8 +61,26 @@ index 46801b0..47599c3 100644
 +        public bool CanUndo => undoStack.Count > 0;
 +
 +        /// <summary>Remembers the current mod order so the next move can be undone.</summary>
++        private int undoGroupDepth;
++
++        /// <summary>Groups several moves (for example a 5 step move) into a single undo step.</summary>
++        public void BeginUndoGroup()
++        {
++            PushUndo();
++            undoGroupDepth++;
++        }
++
++        public void EndUndoGroup()
++        {
++            if (undoGroupDepth > 0)
++                undoGroupDepth--;
++        }
++
 +        private void PushUndo()
 +        {
++            if (undoGroupDepth > 0)
++                return;
++
 +            undoStack.Add(new List<FrostyAppliedMod>(AppliedMods));
 +            if (undoStack.Count > MaxUndoSteps)
 +                undoStack.RemoveAt(0);
@@ -74,6 +94,13 @@ index 46801b0..47599c3 100644
 +
 +            List<FrostyAppliedMod> previous = undoStack[undoStack.Count - 1];
 +            undoStack.RemoveAt(undoStack.Count - 1);
++
++            // skip steps that did not actually change the order
++            while (previous.SequenceEqual(AppliedMods) && undoStack.Count > 0)
++            {
++                previous = undoStack[undoStack.Count - 1];
++                undoStack.RemoveAt(undoStack.Count - 1);
++            }
 +
 +            List<FrostyAppliedMod> restored = new List<FrostyAppliedMod>();
 +            HashSet<FrostyAppliedMod> current = new HashSet<FrostyAppliedMod>(AppliedMods);
@@ -103,7 +130,7 @@ index 46801b0..47599c3 100644
              int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
  
              if (index <= 0)
-@@ -66,6 +112,7 @@ namespace FrostyModManager
+@@ -66,6 +138,7 @@ namespace FrostyModManager
  
          public void MoveModTop(FrostyAppliedMod mod)
          {
@@ -111,7 +138,7 @@ index 46801b0..47599c3 100644
              int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
  
              AppliedMods.RemoveAt(index);
-@@ -79,6 +126,7 @@ namespace FrostyModManager
+@@ -79,6 +152,7 @@ namespace FrostyModManager
  
          public void MoveModDown(FrostyAppliedMod mod)
          {
@@ -119,7 +146,7 @@ index 46801b0..47599c3 100644
              int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
  
              if (index >= AppliedMods.Count - 1)
-@@ -94,6 +142,7 @@ namespace FrostyModManager
+@@ -94,6 +168,7 @@ namespace FrostyModManager
  
          public void MoveModBottom(FrostyAppliedMod mod)
          {
@@ -127,7 +154,7 @@ index 46801b0..47599c3 100644
              int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
  
              if (index >= AppliedMods.Count)
-@@ -108,8 +157,50 @@ namespace FrostyModManager
+@@ -108,8 +183,50 @@ namespace FrostyModManager
              AppliedModsUpdated?.Invoke(this, new RoutedEventArgs());
          }
  
@@ -178,7 +205,7 @@ index 46801b0..47599c3 100644
              List<int> indices = new List<int>(mods.Count);
              foreach (FrostyAppliedMod mod in mods)
              {
-@@ -136,6 +227,7 @@ namespace FrostyModManager
+@@ -136,6 +253,7 @@ namespace FrostyModManager
  
          public void MoveModsTop(dynamic mods)
          {
@@ -186,7 +213,7 @@ index 46801b0..47599c3 100644
              List<int> indices = new List<int>(mods.Count);
              foreach (FrostyAppliedMod mod in mods)
              {
-@@ -162,6 +254,7 @@ namespace FrostyModManager
+@@ -162,6 +280,7 @@ namespace FrostyModManager
  
          public void MoveModsDown(dynamic mods)
          {
@@ -194,7 +221,7 @@ index 46801b0..47599c3 100644
              List<int> indices = new List<int>(mods.Count);
              foreach (FrostyAppliedMod mod in mods)
              {
-@@ -188,6 +281,7 @@ namespace FrostyModManager
+@@ -188,6 +307,7 @@ namespace FrostyModManager
  
          public void MoveModsBottom(dynamic mods)
          {
@@ -548,7 +575,7 @@ index 0000000..501dbe7
 +    }
 +}
 diff --git a/FrostyModManager/Windows/MainWindow.xaml b/FrostyModManager/Windows/MainWindow.xaml
-index a0db3c5..3537c01 100644
+index a0db3c5..d3fc08d 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml
 +++ b/FrostyModManager/Windows/MainWindow.xaml
 @@ -400,6 +400,46 @@
@@ -598,7 +625,28 @@ index a0db3c5..3537c01 100644
              </Grid>
  
              <!-- Main Content -->
-@@ -1387,6 +1427,47 @@
+@@ -1349,7 +1389,7 @@
+                                                 Header="Applied Mods">
+                                 <Grid>
+                                     <Grid.RowDefinitions>
+-                                        <RowDefinition Height="26" />
++                                        <RowDefinition Height="Auto" MinHeight="26" />
+                                         <RowDefinition Height="*" />
+                                     </Grid.RowDefinitions>
+ 
+@@ -1360,9 +1400,9 @@
+                                             <Border Background="{StaticResource ControlBackground}"
+                                                     DockPanel.Dock="Left"
+                                                     RenderOptions.EdgeMode="Aliased">
+-                                                <StackPanel VerticalAlignment="Center"
++                                                <WrapPanel VerticalAlignment="Center"
+                                                             Orientation="Horizontal"
+-                                                            Margin="4,0,4,0">
++                                                            Margin="4,1,4,1">
+                                                     <!-- Down Button -->
+                                                     <Button x:Name="downButton"
+                                                             IsEnabled="False"
+@@ -1387,6 +1427,51 @@
                                                          <Image Source="/FrostyModManager;component/Images/Remove.png"
                                                                 Margin="0,0,2,0" />
                                                      </Button>
@@ -613,6 +661,7 @@ index a0db3c5..3537c01 100644
 +                                                                   Margin="2,-3,4,0"
 +                                                                   VerticalAlignment="Center" />
 +                                                    </Button>
++                                                    <StackPanel Orientation="Horizontal">
 +                                                    <TextBlock Text="Enabled:"
 +                                                               Margin="10,0,4,0"
 +                                                               VerticalAlignment="Center" />
@@ -628,6 +677,8 @@ index a0db3c5..3537c01 100644
 +                                                        <ComboBoxItem Content="Bottom Half" />
 +                                                        <ComboBoxItem Content="None" />
 +                                                    </ComboBox>
++                                                    </StackPanel>
++                                                    <StackPanel Orientation="Horizontal">
 +                                                    <TextBlock Text="Disabled:"
 +                                                               Margin="10,0,4,0"
 +                                                               VerticalAlignment="Center" />
@@ -643,10 +694,20 @@ index a0db3c5..3537c01 100644
 +                                                        <ComboBoxItem Content="Bottom Half" />
 +                                                        <ComboBoxItem Content="None" />
 +                                                    </ComboBox>
++                                                    </StackPanel>
                                                  </StackPanel>
                                              </Border>
  
-@@ -1422,13 +1503,42 @@
+@@ -1411,7 +1496,7 @@
+                                                         <ComboBoxItem Content="Priority"
+                                                                       ToolTip="Top Overrides Bottom" />
+                                                     </ComboBox>
+-                                                </StackPanel>
++                                                </WrapPanel>
+                                             </Border>
+ 
+                                             <!-- Filler -->
+@@ -1422,13 +1507,43 @@
                                          </DockPanel>
                                      </Border>
  
@@ -667,6 +728,7 @@ index a0db3c5..3537c01 100644
                                               SelectionMode="Extended"
 +                                             AllowDrop="True"
 +                                             PreviewMouseLeftButtonDown="appliedModsList_PreviewMouseLeftButtonDown"
++                                             PreviewKeyDown="appliedModsList_PreviewKeyDown"
 +                                             PreviewMouseMove="appliedModsList_PreviewMouseMove"
 +                                             PreviewMouseRightButtonDown="appliedModsList_PreviewMouseRightButtonDown"
 +                                             PreviewMouseLeftButtonUp="appliedModsList_PreviewMouseLeftButtonUp"
@@ -689,7 +751,7 @@ index a0db3c5..3537c01 100644
                                          <ListBox.ItemTemplate>
                                              <DataTemplate>
                                                  <Grid>
-@@ -1462,6 +1572,8 @@
+@@ -1462,6 +1577,8 @@
                                                     BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                                  <Setter Property="DockPanel.Dock"
                                                          Value="Top" />
@@ -699,38 +761,50 @@ index a0db3c5..3537c01 100644
                                          </ListBox.ItemContainerStyle>
                                          <ListBox.ItemsPanel>
 diff --git a/FrostyModManager/Windows/MainWindow.xaml.cs b/FrostyModManager/Windows/MainWindow.xaml.cs
-index 05bff42..56de268 100644
+index 05bff42..688b3ae 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml.cs
 +++ b/FrostyModManager/Windows/MainWindow.xaml.cs
-@@ -213,6 +213,17 @@ namespace FrostyModManager
+@@ -213,6 +213,16 @@ namespace FrostyModManager
          public string Name;
      }
  
-+    public class ConflictEntry
++    public struct ConflictEntry
 +    {
 +        public string ResType;
 +        public string ResName;
 +        public string ModName;
 +        public ModPrimaryActionType Action;
-+        public IEnumerable<int> AddedBundles;
-+        public bool EnsureOnly;
-+        public bool IsMergeAction;
++        public List<int> AddedBundles;
++        public int Hash;
 +    }
 +
      public class ModResourceInfo
      {
          public string Name { get; }
-@@ -224,7 +235,7 @@ namespace FrostyModManager
+@@ -222,15 +232,13 @@ namespace FrostyModManager
+         public int ModCount => mods.Count;
+         public int FirstModToModifyIndex { get; private set; } = -1;
  
-         private readonly int nameHash;
-         private List<ModAction> mods = new List<ModAction>();
+-        private readonly int nameHash;
+-        private List<ModAction> mods = new List<ModAction>();
 -        private List<int> addBundles = new List<int>();
-+        private HashSet<int> addBundles = new HashSet<int>();
++        private readonly List<ModAction> mods = new List<ModAction>(2);
++        private HashSet<int> addBundles;
  
          public ModResourceInfo(string n, string t)
          {
-@@ -240,9 +251,8 @@ namespace FrostyModManager
+             Name = n;
+             Type = t;
+-            nameHash = Fnv1.HashString(t + "/" + n);
+         }
+ 
+         public void AddMod(string m, ModPrimaryActionType primaryAction, IEnumerable<int> modAddBundles)
+@@ -238,11 +246,12 @@ namespace FrostyModManager
+             bool isAdded = false;
+             if (modAddBundles != null)
              {
++                if (addBundles == null)
++                    addBundles = new HashSet<int>();
                  foreach (int addBundle in modAddBundles)
                  {
 -                    if (!addBundles.Contains(addBundle))
@@ -740,7 +814,78 @@ index 05bff42..56de268 100644
                  }
              }
  
-@@ -1538,8 +1548,301 @@ namespace FrostyModManager
+@@ -253,14 +262,7 @@ namespace FrostyModManager
+                     FirstModToModifyIndex = mods.Count - 1;
+             }
+         }
+-
+-        public override bool Equals(object obj)
+-        {
+-            if (obj is string s)
+-            {
+-                int hash = Fnv1.HashString(s);
+-                return hash == nameHash;
+-            }
++    }
+             return base.Equals(obj);
+         }
+     }
+@@ -301,6 +303,8 @@ namespace FrostyModManager
+             (App.Logger as FrostyLogger).AddBinding(tb, TextBox.TextProperty);
+ 
+             string gamePath = Config.Get<string>("GamePath", "", ConfigScope.Game);
++
++            StartFilePrewarm(Config.Get<string>("GamePath", "", ConfigScope.Game));
+             //string gamePath = Config.Get<string>("Init", "GamePath", "");
+             //string gameProfileName = Config.Get<string>("Init", "Profile", "");
+ 
+@@ -621,6 +625,9 @@ namespace FrostyModManager
+ 
+         private void upButton_Click(object sender, RoutedEventArgs e)
+         {
++            selectedPack.BeginUndoGroup();
++            try
++            {
+             if (orderComboBox.SelectedIndex == 0)
+             {
+                 for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
+@@ -645,6 +652,12 @@ namespace FrostyModManager
+                     selectedPack.MoveModsBottom(appliedModsList.SelectedItems);
+                 }
+             }
++            }
++            finally
++            {
++                selectedPack.EndUndoGroup();
++            }
++
+             appliedModsList.Items.Refresh();
+ 
+             updateAppliedModButtons();
+@@ -652,6 +665,9 @@ namespace FrostyModManager
+ 
+         private void downButton_Click(object sender, RoutedEventArgs e)
+         {
++            selectedPack.BeginUndoGroup();
++            try
++            {
+             if (orderComboBox.SelectedIndex == 0)
+             {
+                 for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
+@@ -676,6 +692,12 @@ namespace FrostyModManager
+                     selectedPack.MoveModsTop(appliedModsList.SelectedItems);
+                 }
+             }
++            }
++            finally
++            {
++                selectedPack.EndUndoGroup();
++            }
++
+             appliedModsList.Items.Refresh();
+ 
+             updateAppliedModButtons();
+@@ -1538,8 +1560,433 @@ namespace FrostyModManager
  
          private void appliedModsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => updateAppliedModButtons();
  
@@ -805,6 +950,138 @@ index 05bff42..56de268 100644
 +        }
 +
 +        private FrostyAppliedMod appliedModsPendingCollapse;
++
++        // Reads the game catalogs and Frosty caches once in the background while the manager is idle,
++        // so the first launch finds them already in the operating system's file cache instead of
++        // reading them from disk. Skipped on low-memory machines and capped relative to installed RAM.
++        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
++        private struct MemoryStatusEx
++        {
++            public uint dwLength;
++            public uint dwMemoryLoad;
++            public ulong ullTotalPhys;
++            public ulong ullAvailPhys;
++            public ulong ullTotalPageFile;
++            public ulong ullAvailPageFile;
++            public ulong ullTotalVirtual;
++            public ulong ullAvailVirtual;
++            public ulong ullAvailExtendedVirtual;
++        }
++
++        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
++        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
++        private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx status);
++
++        private static ulong GetTotalPhysicalMemory()
++        {
++            MemoryStatusEx status = new MemoryStatusEx { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(MemoryStatusEx)) };
++            return GlobalMemoryStatusEx(ref status) ? status.ullTotalPhys : 0;
++        }
++
++        private void StartFilePrewarm(string gamePath)
++        {
++            if (string.IsNullOrEmpty(gamePath) || !Directory.Exists(gamePath))
++                return;
++
++            Thread thread = new Thread(() =>
++            {
++                try
++                {
++                    ulong totalRam = GetTotalPhysicalMemory();
++                    long budget = (long)(totalRam / 4); // never pre-read more than a quarter of the RAM
++                    if (totalRam < 12UL * 1024 * 1024 * 1024)
++                        return;
++
++                    List<string> files = new List<string>();
++                    foreach (string sub in new[] { "Data", "Patch" })
++                    {
++                        string dir = Path.Combine(gamePath, sub);
++                        if (Directory.Exists(dir))
++                            files.AddRange(Directory.EnumerateFiles(dir, "cas.cat", SearchOption.AllDirectories));
++                    }
++                    if (Directory.Exists("Caches"))
++                        files.AddRange(Directory.EnumerateFiles("Caches"));
++
++                    byte[] buffer = new byte[4 * 1024 * 1024];
++                    long read = 0;
++                    var watch = System.Diagnostics.Stopwatch.StartNew();
++                    foreach (string file in files)
++                    {
++                        FileInfo fi = new FileInfo(file);
++                        if (read + fi.Length > budget)
++                            continue;
++
++                        using (FileStream fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, buffer.Length, FileOptions.SequentialScan))
++                        {
++                            while (fs.Read(buffer, 0, buffer.Length) > 0) { }
++                        }
++                        read += fi.Length;
++                    }
++                    Dispatcher.BeginInvoke((Action)(() => App.Logger.Log($"Pre-loaded {read / (1024 * 1024)} MB of game data into the file cache in {watch.Elapsed.TotalSeconds:F1}s")));
++                }
++                catch
++                {
++                    // purely an optimisation, never an error
++                }
++            });
++            thread.IsBackground = true;
++            thread.Priority = ThreadPriority.BelowNormal;
++            thread.Start();
++        }
++
++        // Keyboard shortcuts for the applied mods list:
++        // Shift+Up/Down = 1 place, Ctrl+Shift+Up/Down = 5 places, Ctrl+Alt+Up = top, Ctrl+Alt+Down = bottom
++        private void appliedModsList_PreviewKeyDown(object sender, KeyEventArgs e)
++        {
++            Key key = e.Key == Key.System ? e.SystemKey : e.Key;
++            if ((key != Key.Up && key != Key.Down) || selectedPack == null || appliedModsList.SelectedItems.Count == 0)
++                return;
++
++            ModifierKeys mods = Keyboard.Modifiers;
++            bool ctrl = (mods & ModifierKeys.Control) != 0;
++            bool shift = (mods & ModifierKeys.Shift) != 0;
++            bool alt = (mods & ModifierKeys.Alt) != 0;
++            bool up = key == Key.Up;
++
++            int steps = 0;
++            bool toEnd = false;
++            if (ctrl && alt && !shift) toEnd = true;
++            else if (ctrl && shift && !alt) steps = 5;
++            else if (shift && !ctrl && !alt) steps = 1;
++            else return;
++
++            List<FrostyAppliedMod> selected = appliedModsList.SelectedItems.Cast<FrostyAppliedMod>().ToList();
++
++            selectedPack.BeginUndoGroup();
++            try
++            {
++                if (toEnd)
++                {
++                    if (up) selectedPack.MoveModsTop(selected);
++                    else selectedPack.MoveModsBottom(selected);
++                }
++                else
++                {
++                    for (int i = 0; i < steps; i++)
++                    {
++                        if (up) selectedPack.MoveModsUp(selected);
++                        else selectedPack.MoveModsDown(selected);
++                    }
++                }
++            }
++            finally
++            {
++                selectedPack.EndUndoGroup();
++            }
++
++            appliedModsList.Items.Refresh();
++            appliedModsList.SelectedItems.Clear();
++            foreach (FrostyAppliedMod mod in selected)
++                appliedModsList.SelectedItems.Add(mod);
++            appliedModsList.Focus();
++            updateAppliedModButtons();
++            e.Handled = true;
++        }
 +
 +        private void appliedModsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
 +        {
@@ -1042,15 +1319,35 @@ index 05bff42..56de268 100644
              if (appliedModsList.SelectedItem != null)
              {
                  removeButton.IsEnabled = true;
-@@ -1616,12 +1919,31 @@ namespace FrostyModManager
+@@ -1616,12 +2063,51 @@ namespace FrostyModManager
                  UpdateConflicts();
  
              conflictsTabItem.Visibility = Visibility.Visible;
 +            undoButton.IsEnabled = selectedPack != null && selectedPack.CanUndo;
++        }
++
++        private string lastConflictsSignature;
++        private string conflictTimingText = "";
++        private readonly System.Collections.Concurrent.ConcurrentDictionary<FrostyMod, ConflictEntry[]> conflictEntryCache = new System.Collections.Concurrent.ConcurrentDictionary<FrostyMod, ConflictEntry[]>();
++
++        private static string ResourceTypeName(ModResourceType type)
++        {
++            switch (type)
++            {
++                case ModResourceType.Ebx: return "ebx";
++                case ModResourceType.Res: return "res";
++                case ModResourceType.Chunk: return "chunk";
++                case ModResourceType.Bundle: return "bundle";
++                case ModResourceType.Embedded: return "embedded";
++                default: return type.ToString().ToLower();
++            }
++        }
++
++        private static int ConflictHash(string type, string name)
++        {
++            unchecked { return (type.GetHashCode() * 31) ^ name.GetHashCode(); }
          }
  
-+        private string lastConflictsSignature;
-+
          private void UpdateConflicts()
          {
              bool onlyShowReplacements = (bool)showOnlyReplacementsCheckBox.IsChecked;
@@ -1074,13 +1371,15 @@ index 05bff42..56de268 100644
              StringBuilder sb = new StringBuilder();
              List<ModResourceInfo> totalResourceList = new List<ModResourceInfo>();
  
-@@ -1631,86 +1953,121 @@ namespace FrostyModManager
+@@ -1631,88 +2117,148 @@ namespace FrostyModManager
              FrostyTaskWindow.Show("Updating Actions", "", (task) => {
                  try
                  {
 -                    // Iterate through mod resources
++                    System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
++
 +                    // Stage 1 (parallel): read every enabled mod's resources and work out its actions.
-+                    // This is the slow part for large lists, and each mod only touches its own file.
++                    // Results are cached per mod, so later rebuilds only process mods that are new.
 +                    List<FrostyMod> flatMods = new List<FrostyMod>();
                      for (int i = 0; i < selectedPack.AppliedMods.Count; i++)
                      {
@@ -1103,33 +1402,38 @@ index 05bff42..56de268 100644
 -                        }
 +                            flatMods.Add(appliedMod.Mod as FrostyMod);
 +                    }
-+
-+                    List<ConflictEntry>[] perMod = new List<ConflictEntry>[flatMods.Count];
+ 
+-                        foreach (var mod in mods)
++                    ConflictEntry[][] perMod = new ConflictEntry[flatMods.Count][];
 +                    ParallelOptions options = new ParallelOptions
 +                    {
 +                        CancellationToken = cancelToken.Token,
-+                        MaxDegreeOfParallelism = Math.Max(1, Math.Min(Environment.ProcessorCount, 16))
++                        MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount)
 +                    };
- 
--                        foreach (var mod in mods)
++
 +                    try
 +                    {
 +                        Parallel.For(0, flatMods.Count, options, (modIndex) =>
                          {
 -                            if (mod.NewFormat)
--                            {
++                            FrostyMod mod = flatMods[modIndex];
++                            if (mod == null || !mod.NewFormat)
+                             {
 -                                foreach (BaseModResource resource in mod.Resources)
 -                                {
 -                                    if (resource.Type == ModResourceType.Embedded)
 -                                        continue;
-+                            FrostyMod mod = flatMods[modIndex];
-+                            List<ConflictEntry> entries = new List<ConflictEntry>();
-+                            perMod[modIndex] = entries;
++                                perMod[modIndex] = new ConflictEntry[0];
++                                return;
++                            }
  
 -                                    string resType = resource.Type.ToString().ToLower();
 -                                    string resourceName = resource.Name;
-+                            if (mod == null || !mod.NewFormat)
++                            if (conflictEntryCache.TryGetValue(mod, out ConflictEntry[] cached))
++                            {
++                                perMod[modIndex] = cached;
 +                                return;
++                            }
  
 -                                    if (resource.UserData != "")
 -                                    {
@@ -1137,6 +1441,7 @@ index 05bff42..56de268 100644
 -                                        resType = arr[0].ToLower();
 -                                        resourceName = arr[1];
 -                                    }
++                            List<ConflictEntry> entries = new List<ConflictEntry>();
 +                            foreach (BaseModResource resource in mod.Resources)
 +                            {
 +                                if (resource.Type == ModResourceType.Embedded)
@@ -1151,7 +1456,7 @@ index 05bff42..56de268 100644
 -                                        totalResourceList.Add(resInfo);
 -                                        index = totalResourceList.Count - 1;
 -                                    }
-+                                string resType = resource.Type.ToString().ToLower();
++                                string resType = ResourceTypeName(resource.Type);
 +                                string resourceName = resource.Name;
  
 -                                    cancelToken.Token.ThrowIfCancellationRequested();
@@ -1164,9 +1469,6 @@ index 05bff42..56de268 100644
  
 -                                    ModPrimaryActionType primaryAction = ModPrimaryActionType.None;
 -                                    if (resource.HasHandler)
-+                                // make sure the resource exists in the list before any merge actions are added
-+                                entries.Add(new ConflictEntry { ResType = resType, ResName = resourceName, EnsureOnly = true });
-+
 +                                ModPrimaryActionType primaryAction = ModPrimaryActionType.None;
 +                                if (resource.HasHandler)
 +                                {
@@ -1201,7 +1503,7 @@ index 05bff42..56de268 100644
 -                                                }
 -                                                primaryAction = ModPrimaryActionType.Merge;
 +                                                string[] arr = actionString.Split(';');
-+                                                entries.Add(new ConflictEntry { ResType = arr[1], ResName = arr[0], Action = (ModPrimaryActionType)Enum.Parse(typeof(ModPrimaryActionType), arr[2]), ModName = mod.Filename, IsMergeAction = true });
++                                                entries.Add(new ConflictEntry { ResType = arr[1], ResName = arr[0], Action = (ModPrimaryActionType)Enum.Parse(typeof(ModPrimaryActionType), arr[2]), ModName = mod.Filename, Hash = ConflictHash(arr[1], arr[0]) });
                                              }
 -                                            else primaryAction = ModPrimaryActionType.Modify;
 +                                            primaryAction = ModPrimaryActionType.Merge;
@@ -1210,54 +1512,85 @@ index 05bff42..56de268 100644
                                      }
 -                                    else if (resource.IsAdded) primaryAction = ModPrimaryActionType.Add;
 -                                    else if (resource.IsModified) primaryAction = ModPrimaryActionType.Modify;
--
--                                    totalResourceList[index].AddMod(mod.Filename, primaryAction, resource.AddedBundles);
-                                 }
++                                }
 +                                else if (resource.IsAdded) primaryAction = ModPrimaryActionType.Add;
 +                                else if (resource.IsModified) primaryAction = ModPrimaryActionType.Modify;
 +
-+                                entries.Add(new ConflictEntry { ResType = resType, ResName = resourceName, Action = primaryAction, AddedBundles = resource.AddedBundles, ModName = mod.Filename });
-                             }
++                                List<int> added = null;
++                                if (resource.AddedBundles is List<int> addedList && addedList.Count > 0)
++                                    added = addedList;
++
++                                entries.Add(new ConflictEntry { ResType = resType, ResName = resourceName, Action = primaryAction, AddedBundles = added, ModName = mod.Filename, Hash = ConflictHash(resType, resourceName) });
++                            }
++
++                            ConflictEntry[] result = entries.ToArray();
++                            conflictEntryCache[mod] = result;
++                            perMod[modIndex] = result;
 +                        });
 +                    }
 +                    catch (AggregateException ex) when (ex.InnerExceptions.Count > 0 && ex.InnerExceptions.All(x => x is OperationCanceledException))
 +                    {
 +                        throw new OperationCanceledException();
 +                    }
-+
-+                    // Stage 2 (sequential, keeps mod order): merge into the resource list using a dictionary
-+                    // instead of re-hashing every entry for each lookup.
-+                    Dictionary<string, ModResourceInfo> lookup = new Dictionary<string, ModResourceInfo>(StringComparer.Ordinal);
-+                    ModResourceInfo GetOrCreate(string type, string name)
-+                    {
-+                        string key = type + "/" + name;
-+                        if (!lookup.TryGetValue(key, out ModResourceInfo info))
-+                        {
-+                            info = new ModResourceInfo(name, type);
-+                            lookup.Add(key, info);
-+                            totalResourceList.Add(info);
-+                        }
-+                        return info;
-+                    }
-+
-+                    foreach (List<ConflictEntry> entries in perMod)
-+                    {
-+                        if (entries == null)
-+                            continue;
-+
-+                        foreach (ConflictEntry entry in entries)
-+                        {
-+                            ModResourceInfo info = GetOrCreate(entry.ResType, entry.ResName);
-+                            if (!entry.EnsureOnly)
-+                                info.AddMod(entry.ModName, entry.Action, entry.AddedBundles);
-                         }
-                     }
  
-@@ -1796,6 +2153,7 @@ namespace FrostyModManager
-                 return result == 0 ? a.Name.CompareTo(b.Name) : result;
+-                                    totalResourceList[index].AddMod(mod.Filename, primaryAction, resource.AddedBundles);
++                    long readMs = timer.ElapsedMilliseconds;
++
++                    // Stage 2 (parallel): merge into per-resource infos. Work is split into shards by resource
++                    // hash so no locking is needed; each shard still walks the mods in applied order.
++                    int shardCount = Math.Max(1, Environment.ProcessorCount);
++                    List<ModResourceInfo>[] shardResults = new List<ModResourceInfo>[shardCount];
++                    Parallel.For(0, shardCount, options, (shard) =>
++                    {
++                        Dictionary<(string, string), ModResourceInfo> lookup = new Dictionary<(string, string), ModResourceInfo>();
++                        List<ModResourceInfo> shardList = new List<ModResourceInfo>();
++                        foreach (ConflictEntry[] entries in perMod)
++                        {
++                            if (entries == null)
++                                continue;
++
++                            for (int e = 0; e < entries.Length; e++)
++                            {
++                                if ((uint)entries[e].Hash % (uint)shardCount != (uint)shard)
++                                    continue;
++
++                                (string, string) key = (entries[e].ResType, entries[e].ResName);
++                                if (!lookup.TryGetValue(key, out ModResourceInfo info))
++                                {
++                                    info = new ModResourceInfo(entries[e].ResName, entries[e].ResType);
++                                    lookup.Add(key, info);
++                                    shardList.Add(info);
+                                 }
++                                info.AddMod(entries[e].ModName, entries[e].Action, entries[e].AddedBundles);
+                             }
+                         }
+-                    }
++                        shardResults[shard] = shardList;
++                    });
++
++                    foreach (List<ModResourceInfo> shardList in shardResults)
++                        totalResourceList.AddRange(shardList);
++
++                    long mergeMs = timer.ElapsedMilliseconds - readMs;
++                    conflictTimingText = $"read {readMs} ms, merge {mergeMs} ms, {totalResourceList.Count} resources";
+ 
+                 }
+                 catch (OperationCanceledException)
+@@ -1790,12 +2336,16 @@ namespace FrostyModManager
+             foreach (GridViewColumn gvc in columns)
+                 gv.Columns.Add(gvc);
+ 
++            System.Diagnostics.Stopwatch uiTimer = System.Diagnostics.Stopwatch.StartNew();
+             totalResourceList.Sort((ModResourceInfo a, ModResourceInfo b) =>
+             {
+                 int result = a.Type[1].CompareTo(b.Type[1]);
+-                return result == 0 ? a.Name.CompareTo(b.Name) : result;
++                return result == 0 ? string.CompareOrdinal(a.Name, b.Name) : result;
              });
++            long sortMs = uiTimer.ElapsedMilliseconds;
  
 +            lastConflictsSignature = signature;
++            App.Logger.Log($"Actions tab: {conflictTimingText}, sort {sortMs} ms, columns/UI {uiTimer.ElapsedMilliseconds - sortMs} ms");
              Dispatcher.BeginInvoke((Action)(() => tabControl.SelectedItem = conflictsTabItem));
              conflictsListView.ItemsSource = totalResourceList;
              conflictsListView.SelectedIndex = 0;

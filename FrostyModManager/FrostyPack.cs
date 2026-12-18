@@ -2,6 +2,7 @@
 using Frosty.Core.Mod;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Windows;
 
@@ -56,8 +57,26 @@ namespace FrostyModManager
         public bool CanUndo => undoStack.Count > 0;
 
         /// <summary>Remembers the current mod order so the next move can be undone.</summary>
+        private int undoGroupDepth;
+
+        /// <summary>Groups several moves (for example a 5 step move) into a single undo step.</summary>
+        public void BeginUndoGroup()
+        {
+            PushUndo();
+            undoGroupDepth++;
+        }
+
+        public void EndUndoGroup()
+        {
+            if (undoGroupDepth > 0)
+                undoGroupDepth--;
+        }
+
         private void PushUndo()
         {
+            if (undoGroupDepth > 0)
+                return;
+
             undoStack.Add(new List<FrostyAppliedMod>(AppliedMods));
             if (undoStack.Count > MaxUndoSteps)
                 undoStack.RemoveAt(0);
@@ -71,6 +90,13 @@ namespace FrostyModManager
 
             List<FrostyAppliedMod> previous = undoStack[undoStack.Count - 1];
             undoStack.RemoveAt(undoStack.Count - 1);
+
+            // skip steps that did not actually change the order
+            while (previous.SequenceEqual(AppliedMods) && undoStack.Count > 0)
+            {
+                previous = undoStack[undoStack.Count - 1];
+                undoStack.RemoveAt(undoStack.Count - 1);
+            }
 
             List<FrostyAppliedMod> restored = new List<FrostyAppliedMod>();
             HashSet<FrostyAppliedMod> current = new HashSet<FrostyAppliedMod>(AppliedMods);
