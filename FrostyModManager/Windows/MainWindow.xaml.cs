@@ -213,6 +213,17 @@ namespace FrostyModManager
         public string Name;
     }
 
+    public class ConflictEntry
+    {
+        public string ResType;
+        public string ResName;
+        public string ModName;
+        public ModPrimaryActionType Action;
+        public IEnumerable<int> AddedBundles;
+        public bool EnsureOnly;
+        public bool IsMergeAction;
+    }
+
     public class ModResourceInfo
     {
         public string Name { get; }
@@ -224,7 +235,7 @@ namespace FrostyModManager
 
         private readonly int nameHash;
         private List<ModAction> mods = new List<ModAction>();
-        private List<int> addBundles = new List<int>();
+        private HashSet<int> addBundles = new HashSet<int>();
 
         public ModResourceInfo(string n, string t)
         {
@@ -240,9 +251,8 @@ namespace FrostyModManager
             {
                 foreach (int addBundle in modAddBundles)
                 {
-                    if (!addBundles.Contains(addBundle))
+                    if (addBundles.Add(addBundle))
                         isAdded = true;
-                    addBundles.Add(addBundle);
                 }
             }
 
@@ -1581,6 +1591,74 @@ namespace FrostyModManager
 
             appliedModsDragStart = e.GetPosition(null);
             appliedModsDragArmed = true;
+            appliedModsPendingCollapse = null;
+
+            // A plain click on an item that is already part of a multi-selection would normally collapse
+            // the selection to that one item before the drag starts, so only that mod got moved.
+            // Keep the selection until the mouse is released without dragging.
+            FrostyAppliedMod pressed = GetAppliedModAtPoint(e.GetPosition(appliedModsList));
+            if (pressed != null &&
+                appliedModsList.SelectedItems.Count > 1 &&
+                appliedModsList.SelectedItems.Contains(pressed) &&
+                (Keyboard.Modifiers & (ModifierKeys.Shift | ModifierKeys.Control)) == ModifierKeys.None)
+            {
+                appliedModsPendingCollapse = pressed;
+                appliedModsList.Focus();
+                e.Handled = true;
+            }
+        }
+
+        private FrostyAppliedMod appliedModsPendingCollapse;
+
+        private void appliedModsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            appliedModsDragArmed = false;
+            if (appliedModsPendingCollapse != null)
+            {
+                FrostyAppliedMod mod = appliedModsPendingCollapse;
+                appliedModsPendingCollapse = null;
+                appliedModsList.SelectedItem = mod;
+            }
+        }
+
+        private void ShowDropIndicator(Point point)
+        {
+            int index = GetAppliedModDropIndex(point);
+            double y = 0;
+            int count = appliedModsList.Items.Count;
+            if (count > 0)
+            {
+                int containerIndex = Math.Min(index, count - 1);
+                ListBoxItem container = appliedModsList.ItemContainerGenerator.ContainerFromIndex(containerIndex) as ListBoxItem;
+                if (container != null)
+                {
+                    Point topLeft = container.TranslatePoint(new Point(0, 0), appliedModsList);
+                    y = index >= count ? topLeft.Y + container.ActualHeight : topLeft.Y;
+                }
+            }
+
+            dropIndicator.Margin = new Thickness(0, Math.Max(0, y - 1), 0, 0);
+            dropIndicator.Visibility = Visibility.Visible;
+        }
+
+        private void HideDropIndicator() => dropIndicator.Visibility = Visibility.Collapsed;
+
+        private void appliedModsList_DragLeave(object sender, DragEventArgs e) => HideDropIndicator();
+
+        private void undoButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (selectedPack == null || !selectedPack.UndoLastMove())
+                return;
+
+            appliedModsList.Items.Refresh();
+            appliedModsList.SelectedItems.Clear();
+            updateAppliedModButtons();
+        }
+
+        private void instructionsButton_Click(object sender, RoutedEventArgs e)
+        {
+            InstructionsWindow window = new InstructionsWindow { Owner = this };
+            window.ShowDialog();
         }
 
         private void appliedModsList_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -1608,7 +1686,15 @@ namespace FrostyModManager
                 return;
 
             appliedModsDragArmed = false;
-            DragDrop.DoDragDrop(appliedModsList, new DataObject(AppliedModsDragFormat, mods), DragDropEffects.Move);
+            appliedModsPendingCollapse = null;
+            try
+            {
+                DragDrop.DoDragDrop(appliedModsList, new DataObject(AppliedModsDragFormat, mods), DragDropEffects.Move);
+            }
+            finally
+            {
+                HideDropIndicator();
+            }
         }
 
         private void appliedModsList_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
@@ -1631,12 +1717,16 @@ namespace FrostyModManager
 
         private void appliedModsList_DragOver(object sender, DragEventArgs e)
         {
-            e.Effects = e.Data.GetDataPresent(AppliedModsDragFormat) ? DragDropEffects.Move : DragDropEffects.None;
+            bool ok = e.Data.GetDataPresent(AppliedModsDragFormat);
+            e.Effects = ok ? DragDropEffects.Move : DragDropEffects.None;
+            if (ok)
+                ShowDropIndicator(e.GetPosition(appliedModsList));
             e.Handled = true;
         }
 
         private void appliedModsList_Drop(object sender, DragEventArgs e)
         {
+            HideDropIndicator();
             List<FrostyAppliedMod> mods = e.Data.GetData(AppliedModsDragFormat) as List<FrostyAppliedMod>;
             if (mods == null || mods.Count == 0 || selectedPack == null)
                 return;
@@ -1751,6 +1841,8 @@ namespace FrostyModManager
 
         private void updateAppliedModButtons()
         {
+            undoButton.IsEnabled = selectedPack != null && selectedPack.CanUndo;
+
             if (appliedModsList.SelectedItem != null)
             {
                 removeButton.IsEnabled = true;
@@ -1827,11 +1919,30 @@ namespace FrostyModManager
                 UpdateConflicts();
 
             conflictsTabItem.Visibility = Visibility.Visible;
+            undoButton.IsEnabled = selectedPack != null && selectedPack.CanUndo;
         }
+
+        private string lastConflictsSignature;
 
         private void UpdateConflicts()
         {
             bool onlyShowReplacements = (bool)showOnlyReplacementsCheckBox.IsChecked;
+
+            // if nothing relevant changed since the last build of this view, reuse it
+            string signature = (selectedPack != null ? selectedPack.Name : "") + "|" + onlyShowReplacements;
+            if (selectedPack != null)
+            {
+                foreach (FrostyAppliedMod am in selectedPack.AppliedMods)
+                {
+                    if (am.IsFound && am.IsEnabled)
+                        signature += "|" + am.Mod.Filename;
+                }
+            }
+            if (signature == lastConflictsSignature && conflictsListView.ItemsSource != null)
+            {
+                Dispatcher.BeginInvoke((Action)(() => tabControl.SelectedItem = conflictsTabItem));
+                return;
+            }
 
             StringBuilder sb = new StringBuilder();
             List<ModResourceInfo> totalResourceList = new List<ModResourceInfo>();
@@ -1842,86 +1953,121 @@ namespace FrostyModManager
             FrostyTaskWindow.Show("Updating Actions", "", (task) => {
                 try
                 {
-                    // Iterate through mod resources
+                    // Stage 1 (parallel): read every enabled mod's resources and work out its actions.
+                    // This is the slow part for large lists, and each mod only touches its own file.
+                    List<FrostyMod> flatMods = new List<FrostyMod>();
                     for (int i = 0; i < selectedPack.AppliedMods.Count; i++)
                     {
                         FrostyAppliedMod appliedMod = selectedPack.AppliedMods[i];
                         if (!appliedMod.IsFound || !appliedMod.IsEnabled)
                             continue;
 
-
-                        FrostyMod[] mods;
-                        if (appliedMod.Mod is FrostyModCollection)
-                        {
-                            mods = (appliedMod.Mod as FrostyModCollection).Mods.ToArray();
-                        }
+                        if (appliedMod.Mod is FrostyModCollection collection)
+                            flatMods.AddRange(collection.Mods);
                         else
-                        {
-                            mods = new FrostyMod[1];
-                            mods[0] = appliedMod.Mod as FrostyMod;
-                        }
+                            flatMods.Add(appliedMod.Mod as FrostyMod);
+                    }
 
-                        foreach (var mod in mods)
+                    List<ConflictEntry>[] perMod = new List<ConflictEntry>[flatMods.Count];
+                    ParallelOptions options = new ParallelOptions
+                    {
+                        CancellationToken = cancelToken.Token,
+                        MaxDegreeOfParallelism = Math.Max(1, Math.Min(Environment.ProcessorCount, 16))
+                    };
+
+                    try
+                    {
+                        Parallel.For(0, flatMods.Count, options, (modIndex) =>
                         {
-                            if (mod.NewFormat)
+                            FrostyMod mod = flatMods[modIndex];
+                            List<ConflictEntry> entries = new List<ConflictEntry>();
+                            perMod[modIndex] = entries;
+
+                            if (mod == null || !mod.NewFormat)
+                                return;
+
+                            foreach (BaseModResource resource in mod.Resources)
                             {
-                                foreach (BaseModResource resource in mod.Resources)
+                                if (resource.Type == ModResourceType.Embedded)
+                                    continue;
+
+                                options.CancellationToken.ThrowIfCancellationRequested();
+
+                                string resType = resource.Type.ToString().ToLower();
+                                string resourceName = resource.Name;
+
+                                if (resource.UserData != "")
                                 {
-                                    if (resource.Type == ModResourceType.Embedded)
-                                        continue;
-
-                                    string resType = resource.Type.ToString().ToLower();
-                                    string resourceName = resource.Name;
-
-                                    if (resource.UserData != "")
-                                    {
-                                        string[] arr = resource.UserData.Split(';');
-                                        resType = arr[0].ToLower();
-                                        resourceName = arr[1];
-                                    }
-
-                                    int index = totalResourceList.FindIndex((ModResourceInfo a) => a.Equals(resType + "/" + resourceName));
-
-                                    if (index == -1)
-                                    {
-                                        ModResourceInfo resInfo = new ModResourceInfo(resourceName, resType);
-                                        totalResourceList.Add(resInfo);
-                                        index = totalResourceList.Count - 1;
-                                    }
-
-                                    cancelToken.Token.ThrowIfCancellationRequested();
-
-                                    ModPrimaryActionType primaryAction = ModPrimaryActionType.None;
-                                    if (resource.HasHandler)
-                                    {
-                                        if ((uint)resource.Handler == 0xBD9BFB65)
-                                            primaryAction = ModPrimaryActionType.Merge;
-                                        else
-                                        {
-                                            ICustomActionHandler handler = null;
-                                            if (resource.Type == ModResourceType.Ebx)
-                                                handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
-                                            else if (resource.Type == ModResourceType.Res)
-                                                handler = App.PluginManager.GetCustomHandler((ResourceType)(resource as ResResource).ResType);
-
-                                            if (handler.Usage == HandlerUsage.Merge)
-                                            {
-                                                foreach (string actionString in handler.GetResourceActions(resource.Name, mod.GetResourceData(resource)))
-                                                {
-                                                    string[] arr = actionString.Split(';');
-                                                    AddResourceAction(totalResourceList, mod.Filename, arr[0], arr[1], (ModPrimaryActionType)Enum.Parse(typeof(ModPrimaryActionType), arr[2]));
-                                                }
-                                                primaryAction = ModPrimaryActionType.Merge;
-                                            }
-                                            else primaryAction = ModPrimaryActionType.Modify;
-                                        }
-                                    }
-                                    else if (resource.IsAdded) primaryAction = ModPrimaryActionType.Add;
-                                    else if (resource.IsModified) primaryAction = ModPrimaryActionType.Modify;
-
-                                    totalResourceList[index].AddMod(mod.Filename, primaryAction, resource.AddedBundles);
+                                    string[] arr = resource.UserData.Split(';');
+                                    resType = arr[0].ToLower();
+                                    resourceName = arr[1];
                                 }
+
+                                // make sure the resource exists in the list before any merge actions are added
+                                entries.Add(new ConflictEntry { ResType = resType, ResName = resourceName, EnsureOnly = true });
+
+                                ModPrimaryActionType primaryAction = ModPrimaryActionType.None;
+                                if (resource.HasHandler)
+                                {
+                                    if ((uint)resource.Handler == 0xBD9BFB65)
+                                        primaryAction = ModPrimaryActionType.Merge;
+                                    else
+                                    {
+                                        ICustomActionHandler handler = null;
+                                        if (resource.Type == ModResourceType.Ebx)
+                                            handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
+                                        else if (resource.Type == ModResourceType.Res)
+                                            handler = App.PluginManager.GetCustomHandler((ResourceType)(resource as ResResource).ResType);
+
+                                        if (handler.Usage == HandlerUsage.Merge)
+                                        {
+                                            foreach (string actionString in handler.GetResourceActions(resource.Name, mod.GetResourceData(resource)))
+                                            {
+                                                string[] arr = actionString.Split(';');
+                                                entries.Add(new ConflictEntry { ResType = arr[1], ResName = arr[0], Action = (ModPrimaryActionType)Enum.Parse(typeof(ModPrimaryActionType), arr[2]), ModName = mod.Filename, IsMergeAction = true });
+                                            }
+                                            primaryAction = ModPrimaryActionType.Merge;
+                                        }
+                                        else primaryAction = ModPrimaryActionType.Modify;
+                                    }
+                                }
+                                else if (resource.IsAdded) primaryAction = ModPrimaryActionType.Add;
+                                else if (resource.IsModified) primaryAction = ModPrimaryActionType.Modify;
+
+                                entries.Add(new ConflictEntry { ResType = resType, ResName = resourceName, Action = primaryAction, AddedBundles = resource.AddedBundles, ModName = mod.Filename });
                             }
+                        });
+                    }
+                    catch (AggregateException ex) when (ex.InnerExceptions.Count > 0 && ex.InnerExceptions.All(x => x is OperationCanceledException))
+                    {
+                        throw new OperationCanceledException();
+                    }
+
+                    // Stage 2 (sequential, keeps mod order): merge into the resource list using a dictionary
+                    // instead of re-hashing every entry for each lookup.
+                    Dictionary<string, ModResourceInfo> lookup = new Dictionary<string, ModResourceInfo>(StringComparer.Ordinal);
+                    ModResourceInfo GetOrCreate(string type, string name)
+                    {
+                        string key = type + "/" + name;
+                        if (!lookup.TryGetValue(key, out ModResourceInfo info))
+                        {
+                            info = new ModResourceInfo(name, type);
+                            lookup.Add(key, info);
+                            totalResourceList.Add(info);
+                        }
+                        return info;
+                    }
+
+                    foreach (List<ConflictEntry> entries in perMod)
+                    {
+                        if (entries == null)
+                            continue;
+
+                        foreach (ConflictEntry entry in entries)
+                        {
+                            ModResourceInfo info = GetOrCreate(entry.ResType, entry.ResName);
+                            if (!entry.EnsureOnly)
+                                info.AddMod(entry.ModName, entry.Action, entry.AddedBundles);
                         }
                     }
 
@@ -2007,6 +2153,7 @@ namespace FrostyModManager
                 return result == 0 ? a.Name.CompareTo(b.Name) : result;
             });
 
+            lastConflictsSignature = signature;
             Dispatcher.BeginInvoke((Action)(() => tabControl.SelectedItem = conflictsTabItem));
             conflictsListView.ItemsSource = totalResourceList;
             conflictsListView.SelectedIndex = 0;

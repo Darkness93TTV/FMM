@@ -50,8 +50,53 @@ namespace FrostyModManager
             AppliedModsUpdated?.Invoke(this, new RoutedEventArgs());
         }
 
+        private const int MaxUndoSteps = 100;
+        private readonly List<List<FrostyAppliedMod>> undoStack = new List<List<FrostyAppliedMod>>();
+
+        public bool CanUndo => undoStack.Count > 0;
+
+        /// <summary>Remembers the current mod order so the next move can be undone.</summary>
+        private void PushUndo()
+        {
+            undoStack.Add(new List<FrostyAppliedMod>(AppliedMods));
+            if (undoStack.Count > MaxUndoSteps)
+                undoStack.RemoveAt(0);
+        }
+
+        /// <summary>Reverts the most recent move. Mods added or removed since then are kept as they are.</summary>
+        public bool UndoLastMove()
+        {
+            if (undoStack.Count == 0)
+                return false;
+
+            List<FrostyAppliedMod> previous = undoStack[undoStack.Count - 1];
+            undoStack.RemoveAt(undoStack.Count - 1);
+
+            List<FrostyAppliedMod> restored = new List<FrostyAppliedMod>();
+            HashSet<FrostyAppliedMod> current = new HashSet<FrostyAppliedMod>(AppliedMods);
+            foreach (FrostyAppliedMod mod in previous)
+            {
+                if (current.Remove(mod))
+                    restored.Add(mod);
+            }
+            // anything that was added after the snapshot goes to the end
+            foreach (FrostyAppliedMod mod in AppliedMods)
+            {
+                if (current.Contains(mod))
+                    restored.Add(mod);
+            }
+
+            AppliedMods.Clear();
+            AppliedMods.AddRange(restored);
+
+            Config.Add(Name, ToConfigString(), ConfigScope.Pack);
+            AppliedModsUpdated?.Invoke(this, new RoutedEventArgs());
+            return true;
+        }
+
         public void MoveModUp(FrostyAppliedMod mod)
         {
+            PushUndo();
             int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             if (index <= 0)
@@ -67,6 +112,7 @@ namespace FrostyModManager
 
         public void MoveModTop(FrostyAppliedMod mod)
         {
+            PushUndo();
             int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             AppliedMods.RemoveAt(index);
@@ -80,6 +126,7 @@ namespace FrostyModManager
 
         public void MoveModDown(FrostyAppliedMod mod)
         {
+            PushUndo();
             int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             if (index >= AppliedMods.Count - 1)
@@ -95,6 +142,7 @@ namespace FrostyModManager
 
         public void MoveModBottom(FrostyAppliedMod mod)
         {
+            PushUndo();
             int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             if (index >= AppliedMods.Count)
@@ -116,6 +164,7 @@ namespace FrostyModManager
         /// </summary>
         public void MoveModsToIndex(dynamic mods, int targetIndex)
         {
+            PushUndo();
             List<FrostyAppliedMod> moving = new List<FrostyAppliedMod>();
             foreach (FrostyAppliedMod mod in mods)
             {
@@ -151,6 +200,7 @@ namespace FrostyModManager
 
         public void MoveModsUp(dynamic mods)
         {
+            PushUndo();
             List<int> indices = new List<int>(mods.Count);
             foreach (FrostyAppliedMod mod in mods)
             {
@@ -177,6 +227,7 @@ namespace FrostyModManager
 
         public void MoveModsTop(dynamic mods)
         {
+            PushUndo();
             List<int> indices = new List<int>(mods.Count);
             foreach (FrostyAppliedMod mod in mods)
             {
@@ -203,6 +254,7 @@ namespace FrostyModManager
 
         public void MoveModsDown(dynamic mods)
         {
+            PushUndo();
             List<int> indices = new List<int>(mods.Count);
             foreach (FrostyAppliedMod mod in mods)
             {
@@ -229,6 +281,7 @@ namespace FrostyModManager
 
         public void MoveModsBottom(dynamic mods)
         {
+            PushUndo();
             List<int> indices = new List<int>(mods.Count);
             foreach (FrostyAppliedMod mod in mods)
             {

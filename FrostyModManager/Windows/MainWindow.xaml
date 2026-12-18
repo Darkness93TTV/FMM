@@ -430,6 +430,15 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="instructionsButton"
+                            Height="20"
+                            Margin="4,0,0,0"
+                            Click="instructionsButton_Click"
+                            ToolTip="How to use the new features">
+                        <TextBlock Text="Instructions"
+                                   Margin="4,0,4,2"
+                                   VerticalAlignment="Center" />
+                    </Button>
                 </StackPanel>
             </Grid>
 
@@ -1418,6 +1427,17 @@
                                                         <Image Source="/FrostyModManager;component/Images/Remove.png"
                                                                Margin="0,0,2,0" />
                                                     </Button>
+                                                    <!-- Undo Button -->
+                                                    <Button x:Name="undoButton"
+                                                            IsEnabled="False"
+                                                            Click="undoButton_Click"
+                                                            ToolTip="Undo the last mod move (click again to step back further)">
+                                                        <TextBlock Text="&#x21B6;"
+                                                                   FontFamily="Segoe UI Symbol"
+                                                                   FontSize="16"
+                                                                   Margin="2,-3,4,0"
+                                                                   VerticalAlignment="Center" />
+                                                    </Button>
                                                     <TextBlock Text="Enabled:"
                                                                Margin="10,0,4,0"
                                                                VerticalAlignment="Center" />
@@ -1483,6 +1503,15 @@
                                         </DockPanel>
                                     </Border>
 
+                                    <Border x:Name="dropIndicator"
+                                            Grid.Row="1"
+                                            Height="2"
+                                            Background="#FFE0A030"
+                                            VerticalAlignment="Top"
+                                            HorizontalAlignment="Stretch"
+                                            IsHitTestVisible="False"
+                                            Panel.ZIndex="10"
+                                            Visibility="Collapsed" />
                                     <ListBox x:Name="appliedModsList"
                                              Grid.Row="1"
                                              HorizontalContentAlignment="Stretch"
@@ -1493,7 +1522,9 @@
                                              PreviewMouseLeftButtonDown="appliedModsList_PreviewMouseLeftButtonDown"
                                              PreviewMouseMove="appliedModsList_PreviewMouseMove"
                                              PreviewMouseRightButtonDown="appliedModsList_PreviewMouseRightButtonDown"
+                                             PreviewMouseLeftButtonUp="appliedModsList_PreviewMouseLeftButtonUp"
                                              DragOver="appliedModsList_DragOver"
+                                             DragLeave="appliedModsList_DragLeave"
                                              Drop="appliedModsList_Drop"
                                              ContextMenuOpening="appliedModsList_ContextMenuOpening"
                                              VerticalAlignment="Top">
