@@ -263,9 +263,6 @@ namespace FrostyModManager
             }
         }
     }
-            return base.Equals(obj);
-        }
-    }
 
     public class PackManifest
     {

@@ -766,7 +766,7 @@ index a0db3c5..45b3340 100644
                                          </ListBox.ItemContainerStyle>
                                          <ListBox.ItemsPanel>
 diff --git a/FrostyModManager/Windows/MainWindow.xaml.cs b/FrostyModManager/Windows/MainWindow.xaml.cs
-index 05bff42..688b3ae 100644
+index 05bff42..fd18d8e 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml.cs
 +++ b/FrostyModManager/Windows/MainWindow.xaml.cs
 @@ -213,6 +213,16 @@ namespace FrostyModManager
@@ -819,7 +819,7 @@ index 05bff42..688b3ae 100644
                  }
              }
  
-@@ -253,14 +262,7 @@ namespace FrostyModManager
+@@ -253,16 +262,6 @@ namespace FrostyModManager
                      FirstModToModifyIndex = mods.Count - 1;
              }
          }
@@ -831,11 +831,12 @@ index 05bff42..688b3ae 100644
 -                int hash = Fnv1.HashString(s);
 -                return hash == nameHash;
 -            }
-+    }
-             return base.Equals(obj);
-         }
+-            return base.Equals(obj);
+-        }
      }
-@@ -301,6 +303,8 @@ namespace FrostyModManager
+ 
+     public class PackManifest
+@@ -301,6 +300,8 @@ namespace FrostyModManager
              (App.Logger as FrostyLogger).AddBinding(tb, TextBox.TextProperty);
  
              string gamePath = Config.Get<string>("GamePath", "", ConfigScope.Game);
@@ -844,7 +845,7 @@ index 05bff42..688b3ae 100644
              //string gamePath = Config.Get<string>("Init", "GamePath", "");
              //string gameProfileName = Config.Get<string>("Init", "Profile", "");
  
-@@ -621,6 +625,9 @@ namespace FrostyModManager
+@@ -621,6 +622,9 @@ namespace FrostyModManager
  
          private void upButton_Click(object sender, RoutedEventArgs e)
          {
@@ -854,7 +855,7 @@ index 05bff42..688b3ae 100644
              if (orderComboBox.SelectedIndex == 0)
              {
                  for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-@@ -645,6 +652,12 @@ namespace FrostyModManager
+@@ -645,6 +649,12 @@ namespace FrostyModManager
                      selectedPack.MoveModsBottom(appliedModsList.SelectedItems);
                  }
              }
@@ -867,7 +868,7 @@ index 05bff42..688b3ae 100644
              appliedModsList.Items.Refresh();
  
              updateAppliedModButtons();
-@@ -652,6 +665,9 @@ namespace FrostyModManager
+@@ -652,6 +662,9 @@ namespace FrostyModManager
  
          private void downButton_Click(object sender, RoutedEventArgs e)
          {
@@ -877,7 +878,7 @@ index 05bff42..688b3ae 100644
              if (orderComboBox.SelectedIndex == 0)
              {
                  for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-@@ -676,6 +692,12 @@ namespace FrostyModManager
+@@ -676,6 +689,12 @@ namespace FrostyModManager
                      selectedPack.MoveModsTop(appliedModsList.SelectedItems);
                  }
              }
@@ -890,7 +891,7 @@ index 05bff42..688b3ae 100644
              appliedModsList.Items.Refresh();
  
              updateAppliedModButtons();
-@@ -1538,8 +1560,433 @@ namespace FrostyModManager
+@@ -1538,8 +1557,433 @@ namespace FrostyModManager
  
          private void appliedModsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => updateAppliedModButtons();
  
@@ -1324,7 +1325,7 @@ index 05bff42..688b3ae 100644
              if (appliedModsList.SelectedItem != null)
              {
                  removeButton.IsEnabled = true;
-@@ -1616,12 +2063,51 @@ namespace FrostyModManager
+@@ -1616,12 +2060,51 @@ namespace FrostyModManager
                  UpdateConflicts();
  
              conflictsTabItem.Visibility = Visibility.Visible;
@@ -1376,7 +1377,7 @@ index 05bff42..688b3ae 100644
              StringBuilder sb = new StringBuilder();
              List<ModResourceInfo> totalResourceList = new List<ModResourceInfo>();
  
-@@ -1631,88 +2117,148 @@ namespace FrostyModManager
+@@ -1631,88 +2114,148 @@ namespace FrostyModManager
              FrostyTaskWindow.Show("Updating Actions", "", (task) => {
                  try
                  {
@@ -1581,7 +1582,7 @@ index 05bff42..688b3ae 100644
  
                  }
                  catch (OperationCanceledException)
-@@ -1790,12 +2336,16 @@ namespace FrostyModManager
+@@ -1790,12 +2333,16 @@ namespace FrostyModManager
              foreach (GridViewColumn gvc in columns)
                  gv.Columns.Add(gvc);
  
