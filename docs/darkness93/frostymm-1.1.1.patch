@@ -1,12 +1,51 @@
+diff --git a/FrostyControls/Themes/Generic.xaml b/FrostyControls/Themes/Generic.xaml
+index 4bf7072..bc484ec 100644
+--- a/FrostyControls/Themes/Generic.xaml
++++ b/FrostyControls/Themes/Generic.xaml
+@@ -2161,7 +2161,12 @@
+                                           Width="22"
+                                           Fill="{StaticResource FontColor}"
+                                           Margin="3,0,0,0"
+-                                          RenderOptions.BitmapScalingMode="HighQuality" />
++                                          RenderTransformOrigin="0.5,0.5"
++                                          RenderOptions.BitmapScalingMode="HighQuality">
++                                        <Path.RenderTransform>
++                                            <RotateTransform Angle="0" />
++                                        </Path.RenderTransform>
++                                    </Path>
+                                     <!--<Image x:Name="windowIcon" Source="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}, Path=Icon}" Width="16" Height="16" HorizontalAlignment="Left" Margin="3,0,3,0" RenderOptions.BitmapScalingMode="HighQuality" />-->
+                                     <TextBlock Text="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Window}}, Path=Title}"
+                                                Foreground="{StaticResource FontColor}"
+@@ -2266,6 +2271,16 @@
+                         </Grid>
+                     </Grid>
+                     <ControlTemplate.Triggers>
++                        <!-- slowly spinning Frosty icon: one turn every 24 seconds -->
++                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
++                            <BeginStoryboard>
++                                <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="30">
++                                    <DoubleAnimation Storyboard.TargetName="windowIcon"
++                                                     Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
++                                                     From="0" To="360" Duration="0:0:24" />
++                                </Storyboard>
++                            </BeginStoryboard>
++                        </EventTrigger>
+                         <Trigger Property="WindowState"
+                                  Value="Maximized">
+                             <Setter Property="Visibility"
 diff --git a/FrostyModManager/FrostyModManager.csproj b/FrostyModManager/FrostyModManager.csproj
-index 9267e34..bef9f7e 100644
+index 9267e34..0dcb00d 100644
 --- a/FrostyModManager/FrostyModManager.csproj
 +++ b/FrostyModManager/FrostyModManager.csproj
-@@ -117,6 +117,14 @@
+@@ -117,6 +117,18 @@
        <Generator>MSBuild:Compile</Generator>
        <SubType>Designer</SubType>
      </Page>
 +    <Page Include="Windows\InstructionsWindow.xaml">
++      <Generator>MSBuild:Compile</Generator>
++      <SubType>Designer</SubType>
++    </Page>
++    <Page Include="Windows\PintWindow.xaml">
 +      <Generator>MSBuild:Compile</Generator>
 +      <SubType>Designer</SubType>
 +    </Page>
@@ -17,12 +56,15 @@ index 9267e34..bef9f7e 100644
      <Page Include="Windows\CollectionSettingsWindow.xaml">
        <Generator>MSBuild:Compile</Generator>
        <SubType>Designer</SubType>
-@@ -148,6 +156,12 @@
+@@ -148,6 +160,15 @@
      <Compile Include="Windows\AboutWindow.xaml.cs">
        <DependentUpon>AboutWindow.xaml</DependentUpon>
      </Compile>
 +    <Compile Include="Windows\InstructionsWindow.xaml.cs">
 +      <DependentUpon>InstructionsWindow.xaml</DependentUpon>
++    </Compile>
++    <Compile Include="Windows\PintWindow.xaml.cs">
++      <DependentUpon>PintWindow.xaml</DependentUpon>
 +    </Compile>
 +    <Compile Include="Windows\BrandingWindow.xaml.cs">
 +      <DependentUpon>BrandingWindow.xaml</DependentUpon>
@@ -30,7 +72,7 @@ index 9267e34..bef9f7e 100644
      <Compile Include="Windows\ConfigWindow.xaml.cs">
        <DependentUpon>ConfigWindow.xaml</DependentUpon>
      </Compile>
-@@ -257,6 +271,7 @@
+@@ -257,6 +278,7 @@
    </ItemGroup>
    <ItemGroup>
      <Resource Include="Images\Remove.png" />
@@ -510,10 +552,10 @@ index 0000000..03ac788
 +}
 diff --git a/FrostyModManager/Windows/InstructionsWindow.xaml b/FrostyModManager/Windows/InstructionsWindow.xaml
 new file mode 100644
-index 0000000..2712aa2
+index 0000000..8e3dbc9
 --- /dev/null
 +++ b/FrostyModManager/Windows/InstructionsWindow.xaml
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,48 @@
 +<ctrl:FrostyWindow x:Class="FrostyModManager.InstructionsWindow"
 +        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 +        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -548,6 +590,8 @@ index 0000000..2712aa2
 +                <TextBlock Text="Launching after changing mods rebuilds the mod data. This build uses all your CPU cores, parallel catalog loading and indexed lookups, so changing or re-ordering mods is much faster. Tested by the author: flipping 2 mods took about 1 minute instead of about 2 minutes, on an i7-11700 CPU, 32GB RAM, 850W PSU and RTX 3090 GPU. Slower PCs scale down automatically but still gain. The Log tab shows timed phases so you can see where the time goes. While you work, the manager also reads the game catalogs into the Windows file cache in the background (only on PCs with 12GB of RAM or more) so the first launch starts quicker." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
 +                <TextBlock Text="SDK creation" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
 +                <TextBlock Text="If the SDK window reports a problem with a missing game type, the manager now skips that type and logs the details to SdkDebug.log instead of stopping, so the SDK can finish." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
++                <TextBlock Text="Buy me a pint!" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
++                <TextBlock Text="Opens a small thank-you window with a pint glass that links to my Streamlabs tip page. Completely optional, but it helps fuel future modding projects." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
 +                <TextBlock Text="Made by and TwitchLink" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
 +                <TextBlock Text="Made by Darkness93_TTV shows who built this version and why. TwitchLink opens the Darkness93_TTV Twitch channel in your browser, so come say hey." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
 +                </StackPanel>
@@ -579,10 +623,10 @@ index 0000000..501dbe7
 +    }
 +}
 diff --git a/FrostyModManager/Windows/MainWindow.xaml b/FrostyModManager/Windows/MainWindow.xaml
-index a0db3c5..45b3340 100644
+index a0db3c5..cbc55c0 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml
 +++ b/FrostyModManager/Windows/MainWindow.xaml
-@@ -400,6 +400,46 @@
+@@ -400,6 +400,62 @@
                                  DockPanel.Dock="Left" />
                      </DockPanel>
                  </Border>
@@ -616,6 +660,22 @@ index a0db3c5..45b3340 100644
 +                                       VerticalAlignment="Center" />
 +                        </StackPanel>
 +                    </Button>
++                    <Button x:Name="pintButton"
++                            Height="20"
++                            Margin="4,0,0,0"
++                            Click="pintButton_Click"
++                            ToolTip="Support the mod manager">
++                        <StackPanel Orientation="Horizontal">
++                            <TextBlock Text="&#x1F37A;"
++                                       FontFamily="Segoe UI Emoji"
++                                       FontSize="12"
++                                       Margin="4,0,0,1"
++                                       VerticalAlignment="Center" />
++                            <TextBlock Text="Buy me a pint!"
++                                       Margin="4,0,4,2"
++                                       VerticalAlignment="Center" />
++                        </StackPanel>
++                    </Button>
 +                    <Button x:Name="instructionsButton"
 +                            Height="20"
 +                            Margin="4,0,0,0"
@@ -629,12 +689,12 @@ index a0db3c5..45b3340 100644
              </Grid>
  
              <!-- Main Content -->
-@@ -1349,20 +1389,20 @@
+@@ -1349,26 +1405,29 @@
                                                  Header="Applied Mods">
                                  <Grid>
                                      <Grid.RowDefinitions>
 -                                        <RowDefinition Height="26" />
-+                                        <RowDefinition Height="Auto" MinHeight="26" />
++                                        <RowDefinition Height="Auto" MinHeight="26" MaxHeight="80" />
                                          <RowDefinition Height="*" />
                                      </Grid.RowDefinitions>
  
@@ -654,8 +714,32 @@ index a0db3c5..45b3340 100644
                                                      <!-- Down Button -->
                                                      <Button x:Name="downButton"
                                                              IsEnabled="False"
-@@ -1387,7 +1427,52 @@
+                                                             Click="downButton_Click"
+                                                             ToolTip="Move mod down in list &#x0a;Shift click to move down 5 spaces &#x0a;Ctrl Shift click to move to bottom">
+                                                         <Image Source="/FrostyModManager;component/Images/Down.png"
++                                                               Width="16"
++                                                               Height="16"
++                                                               Stretch="Uniform"
+                                                                Margin="0,0,2,0" />
+                                                     </Button>
+                                                     <!-- Up Button -->
+@@ -1377,6 +1436,9 @@
+                                                             Click="upButton_Click"
+                                                             ToolTip="Move mod up in list &#x0a;Shift click to move up 5 spaces &#x0a;Ctrl Shift click to move to top">
+                                                         <Image Source="/FrostyModManager;component/Images/Up.png"
++                                                               Width="16"
++                                                               Height="16"
++                                                               Stretch="Uniform"
+                                                                Margin="0,0,2,0" />
+                                                     </Button>
+                                                     <!-- Remove Button -->
+@@ -1385,9 +1447,57 @@
+                                                             Click="removeButton_Click"
+                                                             ToolTip="Remove mod from list">
                                                          <Image Source="/FrostyModManager;component/Images/Remove.png"
++                                                               Width="16"
++                                                               Height="16"
++                                                               Stretch="Uniform"
                                                                 Margin="0,0,2,0" />
                                                      </Button>
 -                                                </StackPanel>
@@ -708,7 +792,7 @@ index a0db3c5..45b3340 100644
                                              </Border>
  
                                              <!-- Loading Order -->
-@@ -1419,16 +1504,46 @@
+@@ -1419,16 +1529,46 @@
                                                      Margin="1,0,0,0"
                                                      HorizontalAlignment="Stretch"
                                                      DockPanel.Dock="Left" />
@@ -756,7 +840,7 @@ index a0db3c5..45b3340 100644
                                          <ListBox.ItemTemplate>
                                              <DataTemplate>
                                                  <Grid>
-@@ -1462,6 +1577,8 @@
+@@ -1462,6 +1602,8 @@
                                                     BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                                  <Setter Property="DockPanel.Dock"
                                                          Value="Top" />
@@ -766,7 +850,7 @@ index a0db3c5..45b3340 100644
                                          </ListBox.ItemContainerStyle>
                                          <ListBox.ItemsPanel>
 diff --git a/FrostyModManager/Windows/MainWindow.xaml.cs b/FrostyModManager/Windows/MainWindow.xaml.cs
-index 05bff42..fd18d8e 100644
+index 05bff42..682b5f5 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml.cs
 +++ b/FrostyModManager/Windows/MainWindow.xaml.cs
 @@ -213,6 +213,16 @@ namespace FrostyModManager
@@ -891,7 +975,7 @@ index 05bff42..fd18d8e 100644
              appliedModsList.Items.Refresh();
  
              updateAppliedModButtons();
-@@ -1538,8 +1557,433 @@ namespace FrostyModManager
+@@ -1538,8 +1557,439 @@ namespace FrostyModManager
  
          private void appliedModsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => updateAppliedModButtons();
  
@@ -1134,6 +1218,12 @@ index 05bff42..fd18d8e 100644
 +            updateAppliedModButtons();
 +        }
 +
++        private void pintButton_Click(object sender, RoutedEventArgs e)
++        {
++            PintWindow window = new PintWindow { Owner = this };
++            window.ShowDialog();
++        }
++
 +        private void instructionsButton_Click(object sender, RoutedEventArgs e)
 +        {
 +            InstructionsWindow window = new InstructionsWindow { Owner = this };
@@ -1325,7 +1415,7 @@ index 05bff42..fd18d8e 100644
              if (appliedModsList.SelectedItem != null)
              {
                  removeButton.IsEnabled = true;
-@@ -1616,12 +2060,51 @@ namespace FrostyModManager
+@@ -1616,12 +2066,51 @@ namespace FrostyModManager
                  UpdateConflicts();
  
              conflictsTabItem.Visibility = Visibility.Visible;
@@ -1377,7 +1467,7 @@ index 05bff42..fd18d8e 100644
              StringBuilder sb = new StringBuilder();
              List<ModResourceInfo> totalResourceList = new List<ModResourceInfo>();
  
-@@ -1631,88 +2114,148 @@ namespace FrostyModManager
+@@ -1631,88 +2120,148 @@ namespace FrostyModManager
              FrostyTaskWindow.Show("Updating Actions", "", (task) => {
                  try
                  {
@@ -1408,15 +1498,15 @@ index 05bff42..fd18d8e 100644
 -                        }
 +                            flatMods.Add(appliedMod.Mod as FrostyMod);
 +                    }
- 
--                        foreach (var mod in mods)
++
 +                    ConflictEntry[][] perMod = new ConflictEntry[flatMods.Count][];
 +                    ParallelOptions options = new ParallelOptions
 +                    {
 +                        CancellationToken = cancelToken.Token,
 +                        MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount)
 +                    };
-+
+ 
+-                        foreach (var mod in mods)
 +                    try
 +                    {
 +                        Parallel.For(0, flatMods.Count, options, (modIndex) =>
@@ -1521,7 +1611,8 @@ index 05bff42..fd18d8e 100644
 +                                }
 +                                else if (resource.IsAdded) primaryAction = ModPrimaryActionType.Add;
 +                                else if (resource.IsModified) primaryAction = ModPrimaryActionType.Modify;
-+
+ 
+-                                    totalResourceList[index].AddMod(mod.Filename, primaryAction, resource.AddedBundles);
 +                                List<int> added = null;
 +                                if (resource.AddedBundles is List<int> addedList && addedList.Count > 0)
 +                                    added = addedList;
@@ -1538,8 +1629,7 @@ index 05bff42..fd18d8e 100644
 +                    {
 +                        throw new OperationCanceledException();
 +                    }
- 
--                                    totalResourceList[index].AddMod(mod.Filename, primaryAction, resource.AddedBundles);
++
 +                    long readMs = timer.ElapsedMilliseconds;
 +
 +                    // Stage 2 (parallel): merge into per-resource infos. Work is split into shards by resource
@@ -1582,7 +1672,7 @@ index 05bff42..fd18d8e 100644
  
                  }
                  catch (OperationCanceledException)
-@@ -1790,12 +2333,16 @@ namespace FrostyModManager
+@@ -1790,12 +2339,16 @@ namespace FrostyModManager
              foreach (GridViewColumn gvc in columns)
                  gv.Columns.Add(gvc);
  
@@ -1600,6 +1690,95 @@ index 05bff42..fd18d8e 100644
              Dispatcher.BeginInvoke((Action)(() => tabControl.SelectedItem = conflictsTabItem));
              conflictsListView.ItemsSource = totalResourceList;
              conflictsListView.SelectedIndex = 0;
+diff --git a/FrostyModManager/Windows/PintWindow.xaml b/FrostyModManager/Windows/PintWindow.xaml
+new file mode 100644
+index 0000000..d6f521a
+--- /dev/null
++++ b/FrostyModManager/Windows/PintWindow.xaml
+@@ -0,0 +1,51 @@
++<ctrl:FrostyWindow x:Class="FrostyModManager.PintWindow"
++        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
++        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++        xmlns:ctrl="clr-namespace:Frosty.Controls;assembly=FrostyControls"
++        Title="Buy me a pint!" Height="340" Width="520"
++        ResizeMode="NoResize" Icon="/FrostyModManager;component/AppIcon.ico"
++        WindowStartupLocation="CenterOwner">
++    <ctrl:FrostyWindow.Resources>
++        <ctrl:WindowCloseCommand x:Key="CloseCommand"></ctrl:WindowCloseCommand>
++    </ctrl:FrostyWindow.Resources>
++    <Grid Background="{StaticResource WindowBackground}">
++        <Grid.RowDefinitions>
++            <RowDefinition />
++            <RowDefinition Height="50" />
++        </Grid.RowDefinitions>
++        <Border Grid.Row="0" Background="{StaticResource ControlBackground}" Margin="0,0,0,2">
++            <StackPanel Margin="18,14,18,12" HorizontalAlignment="Stretch">
++                <TextBlock Foreground="{StaticResource FontColor}"
++                           FontFamily="Global User Interface"
++                           FontSize="13"
++                           TextWrapping="Wrap"
++                           LineHeight="20"
++                           Text="If you appreciate the work I've done here, please feel free to donate the cost of a pint or so and this can fuel me to improve on my modding productions in the future! Click the pint glass below to do so" />
++                <Button x:Name="pintGlassButton"
++                        Click="pintGlassButton_Click"
++                        Width="90"
++                        Height="90"
++                        Margin="0,18,0,0"
++                        HorizontalAlignment="Center"
++                        Cursor="Hand"
++                        ToolTip="Open my Streamlabs tip page">
++                    <TextBlock Text="&#x1F37A;"
++                               FontFamily="Segoe UI Emoji"
++                               FontSize="54"
++                               HorizontalAlignment="Center"
++                               VerticalAlignment="Center" />
++                </Button>
++                <TextBlock HorizontalAlignment="Center" Margin="0,10,0,0" FontFamily="Global User Interface" FontSize="11">
++                    <Hyperlink NavigateUri="https://streamlabs.com/darkness93_ttv/tip"
++                               Foreground="{StaticResource FontColor}"
++                               RequestNavigate="hyperlink_RequestNavigate">https://streamlabs.com/darkness93_ttv/tip</Hyperlink>
++                </TextBlock>
++            </StackPanel>
++        </Border>
++        <Border Grid.Row="1" Background="#606060">
++            <Button Content="OK" HorizontalAlignment="Right" Margin="0,12,12,10" Width="75"
++                    Command="{StaticResource CloseCommand}"
++                    CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}" />
++        </Border>
++    </Grid>
++</ctrl:FrostyWindow>
+diff --git a/FrostyModManager/Windows/PintWindow.xaml.cs b/FrostyModManager/Windows/PintWindow.xaml.cs
+new file mode 100644
+index 0000000..c2706f7
+--- /dev/null
++++ b/FrostyModManager/Windows/PintWindow.xaml.cs
+@@ -0,0 +1,26 @@
++using Frosty.Controls;
++using System.Windows;
++using System.Windows.Navigation;
++
++namespace FrostyModManager
++{
++    public partial class PintWindow : FrostyWindow
++    {
++        private const string TipUrl = "https://streamlabs.com/darkness93_ttv/tip";
++
++        public PintWindow()
++        {
++            InitializeComponent();
++        }
++
++        private void pintGlassButton_Click(object sender, RoutedEventArgs e)
++        {
++            System.Diagnostics.Process.Start(TipUrl);
++        }
++
++        private void hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
++        {
++            System.Diagnostics.Process.Start(e.Uri.ToString());
++        }
++    }
++}
 diff --git a/FrostyModSupport/Actions/ManifestBundle.cs b/FrostyModSupport/Actions/ManifestBundle.cs
 index 5b06199..30ea0bb 100644
 --- a/FrostyModSupport/Actions/ManifestBundle.cs

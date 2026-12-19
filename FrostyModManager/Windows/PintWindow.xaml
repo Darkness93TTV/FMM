@@ -1,0 +1,51 @@
+<ctrl:FrostyWindow x:Class="FrostyModManager.PintWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:Frosty.Controls;assembly=FrostyControls"
+        Title="Buy me a pint!" Height="340" Width="520"
+        ResizeMode="NoResize" Icon="/FrostyModManager;component/AppIcon.ico"
+        WindowStartupLocation="CenterOwner">
+    <ctrl:FrostyWindow.Resources>
+        <ctrl:WindowCloseCommand x:Key="CloseCommand"></ctrl:WindowCloseCommand>
+    </ctrl:FrostyWindow.Resources>
+    <Grid Background="{StaticResource WindowBackground}">
+        <Grid.RowDefinitions>
+            <RowDefinition />
+            <RowDefinition Height="50" />
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Background="{StaticResource ControlBackground}" Margin="0,0,0,2">
+            <StackPanel Margin="18,14,18,12" HorizontalAlignment="Stretch">
+                <TextBlock Foreground="{StaticResource FontColor}"
+                           FontFamily="Global User Interface"
+                           FontSize="13"
+                           TextWrapping="Wrap"
+                           LineHeight="20"
+                           Text="If you appreciate the work I've done here, please feel free to donate the cost of a pint or so and this can fuel me to improve on my modding productions in the future! Click the pint glass below to do so" />
+                <Button x:Name="pintGlassButton"
+                        Click="pintGlassButton_Click"
+                        Width="90"
+                        Height="90"
+                        Margin="0,18,0,0"
+                        HorizontalAlignment="Center"
+                        Cursor="Hand"
+                        ToolTip="Open my Streamlabs tip page">
+                    <TextBlock Text="&#x1F37A;"
+                               FontFamily="Segoe UI Emoji"
+                               FontSize="54"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Button>
+                <TextBlock HorizontalAlignment="Center" Margin="0,10,0,0" FontFamily="Global User Interface" FontSize="11">
+                    <Hyperlink NavigateUri="https://streamlabs.com/darkness93_ttv/tip"
+                               Foreground="{StaticResource FontColor}"
+                               RequestNavigate="hyperlink_RequestNavigate">https://streamlabs.com/darkness93_ttv/tip</Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="1" Background="#606060">
+            <Button Content="OK" HorizontalAlignment="Right" Margin="0,12,12,10" Width="75"
+                    Command="{StaticResource CloseCommand}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}" />
+        </Border>
+    </Grid>
+</ctrl:FrostyWindow>

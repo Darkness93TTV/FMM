@@ -121,6 +121,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Windows\PintWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Windows\BrandingWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -158,6 +162,9 @@
     </Compile>
     <Compile Include="Windows\InstructionsWindow.xaml.cs">
       <DependentUpon>InstructionsWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Windows\PintWindow.xaml.cs">
+      <DependentUpon>PintWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="Windows\BrandingWindow.xaml.cs">
       <DependentUpon>BrandingWindow.xaml</DependentUpon>

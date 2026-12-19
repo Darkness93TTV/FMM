@@ -1796,6 +1796,12 @@ namespace FrostyModManager
             updateAppliedModButtons();
         }
 
+        private void pintButton_Click(object sender, RoutedEventArgs e)
+        {
+            PintWindow window = new PintWindow { Owner = this };
+            window.ShowDialog();
+        }
+
         private void instructionsButton_Click(object sender, RoutedEventArgs e)
         {
             InstructionsWindow window = new InstructionsWindow { Owner = this };

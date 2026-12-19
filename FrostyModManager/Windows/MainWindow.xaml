@@ -430,6 +430,22 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="pintButton"
+                            Height="20"
+                            Margin="4,0,0,0"
+                            Click="pintButton_Click"
+                            ToolTip="Support the mod manager">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#x1F37A;"
+                                       FontFamily="Segoe UI Emoji"
+                                       FontSize="12"
+                                       Margin="4,0,0,1"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Buy me a pint!"
+                                       Margin="4,0,4,2"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="instructionsButton"
                             Height="20"
                             Margin="4,0,0,0"
@@ -1389,7 +1405,7 @@
                                                 Header="Applied Mods">
                                 <Grid>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" MinHeight="26" />
+                                        <RowDefinition Height="Auto" MinHeight="26" MaxHeight="80" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
 
@@ -1409,6 +1425,9 @@
                                                             Click="downButton_Click"
                                                             ToolTip="Move mod down in list &#x0a;Shift click to move down 5 spaces &#x0a;Ctrl Shift click to move to bottom">
                                                         <Image Source="/FrostyModManager;component/Images/Down.png"
+                                                               Width="16"
+                                                               Height="16"
+                                                               Stretch="Uniform"
                                                                Margin="0,0,2,0" />
                                                     </Button>
                                                     <!-- Up Button -->
@@ -1417,6 +1436,9 @@
                                                             Click="upButton_Click"
                                                             ToolTip="Move mod up in list &#x0a;Shift click to move up 5 spaces &#x0a;Ctrl Shift click to move to top">
                                                         <Image Source="/FrostyModManager;component/Images/Up.png"
+                                                               Width="16"
+                                                               Height="16"
+                                                               Stretch="Uniform"
                                                                Margin="0,0,2,0" />
                                                     </Button>
                                                     <!-- Remove Button -->
@@ -1425,6 +1447,9 @@
                                                             Click="removeButton_Click"
                                                             ToolTip="Remove mod from list">
                                                         <Image Source="/FrostyModManager;component/Images/Remove.png"
+                                                               Width="16"
+                                                               Height="16"
+                                                               Stretch="Uniform"
                                                                Margin="0,0,2,0" />
                                                     </Button>
                                                     <!-- Undo Button -->
