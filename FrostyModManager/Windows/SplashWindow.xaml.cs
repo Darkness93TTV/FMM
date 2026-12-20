@@ -23,7 +23,6 @@ namespace FrostyModManager.Windows
         public SplashWindow()
         {
             InitializeComponent();
-            versionTextBlock.Text = App.Version;
             TaskbarItemInfo = new System.Windows.Shell.TaskbarItemInfo();
         }
 

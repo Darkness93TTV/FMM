@@ -1,4 +1,4 @@
-# Frosty Mod Manager 1.1.1 - Darkness93_TTV build
+# Frosty Mod Manager - Darkness93_TTV Custom
 
 Source changes that add the requested UI features and a second-generation load
 speed improvement on top of the `v1.0.6.3` upstream source (`CadeEvs/FrostyToolsuite`,

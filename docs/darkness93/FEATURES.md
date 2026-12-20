@@ -66,6 +66,9 @@ the hyperlink, and it is registered in `FrostyModManager.csproj`.
 
 ## Version
 
-`AssemblyInfo.cs` is bumped from `1.0.6.3` to `1.1.0.0`, which is what the title bar
-and About window display. Change it if you prefer a different release number; nothing
-else depends on the value.
+The app presents itself as `Frosty Mod Manager - Darkness93_TTV Custom`, and no version
+number is shown in the title bar, the splash screen or the About window.
+
+`AssemblyInfo.cs` still carries an assembly version because the update check and the
+Windows file metadata require one, but it is not displayed in the UI. Change it if you
+need to; nothing else depends on the value.
