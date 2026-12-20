@@ -63,9 +63,9 @@ take a few minutes because the C++/CLI project compiles from scratch.
 
 Run these in order. If any fails, stop and check the corresponding file in `src/`.
 
-1. **Launch the manager.** The title bar should read `Frosty Mod Manager - 1.1.0.0
-   (Star Wars Battlefront II)`. If it still says 1.0.6.3, the assembly version edit
-   did not apply.
+1. **Launch the manager.** The title bar should read `Frosty Mod Manager - Darkness93_TTV Custom`.
+   There should be no version number in it; a version number means an older build is
+   being run.
 2. **Branding.** `Made by Darkness93_TTV` opens the window with your text and a
    working Twitch hyperlink. `TwitchLink` opens the channel in the default browser.
 3. **Enabled / Disabled dropdowns.** With several mods applied, try `Enabled:` and

@@ -329,7 +329,7 @@ namespace FrostyModManager
 
             Config.Save();
             //Config.Save(App.configFilename);
-            Title = "Frosty Mod Manager - Darkness93_TTV Custom (" + ProfilesLibrary.DisplayName + ")";
+            Title = "Frosty Mod Manager - Darkness93_TTV Custom";
 
             TypeLibrary.Initialize();
             App.PluginManager.Initialize();
