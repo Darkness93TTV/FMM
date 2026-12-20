@@ -1092,7 +1092,7 @@ index a0db3c5..47afe57 100644
                                          </ListBox.ItemContainerStyle>
                                          <ListBox.ItemsPanel>
 diff --git a/FrostyModManager/Windows/MainWindow.xaml.cs b/FrostyModManager/Windows/MainWindow.xaml.cs
-index 05bff42..e361a61 100644
+index 05bff42..511fd91 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml.cs
 +++ b/FrostyModManager/Windows/MainWindow.xaml.cs
 @@ -213,6 +213,16 @@ namespace FrostyModManager
@@ -1803,15 +1803,15 @@ index 05bff42..e361a61 100644
 -                        }
 +                            flatMods.Add(appliedMod.Mod as FrostyMod);
 +                    }
-+
+ 
+-                        foreach (var mod in mods)
 +                    ConflictEntry[][] perMod = new ConflictEntry[flatMods.Count][];
 +                    ParallelOptions options = new ParallelOptions
 +                    {
 +                        CancellationToken = cancelToken.Token,
 +                        MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount)
 +                    };
- 
--                        foreach (var mod in mods)
++
 +                    try
 +                    {
 +                        Parallel.For(0, flatMods.Count, options, (modIndex) =>
@@ -1995,7 +1995,7 @@ index 05bff42..e361a61 100644
              Dispatcher.BeginInvoke((Action)(() => tabControl.SelectedItem = conflictsTabItem));
              conflictsListView.ItemsSource = totalResourceList;
              conflictsListView.SelectedIndex = 0;
-@@ -1848,11 +2393,170 @@ namespace FrostyModManager
+@@ -1848,15 +2393,171 @@ namespace FrostyModManager
  
          private void availableModsFilter_LostFocus(object sender, RoutedEventArgs e)
          {
@@ -2032,8 +2032,7 @@ index 05bff42..e361a61 100644
 +        private void SeedModAddedDates()
 +        {
 +            try
-             {
--                availableModsList.Items.Filter = null;
++            {
 +                foreach (FrostyPack pack in packs)
 +                {
 +                    foreach (FrostyAppliedMod applied in pack.AppliedMods)
@@ -2048,18 +2047,19 @@ index 05bff42..e361a61 100644
 +                }
 +            }
 +            catch
-+            {
+             {
+-                availableModsList.Items.Filter = null;
 +            }
 +        }
 +
 +        private void ApplyAvailableModsView()
 +        {
 +            if (availableModsList.ItemsSource == null)
-+                return;
+                 return;
 +
 +            ListCollectionView view = CollectionViewSource.GetDefaultView(availableModsList.ItemsSource) as ListCollectionView;
 +            if (view == null)
-                 return;
++                return;
 +
 +            recentOptionsPanel.Visibility = availableModsMode == AvailableModsMode.Recent ? Visibility.Visible : Visibility.Collapsed;
 +            availableModsFilterTextBox.Visibility = availableModsMode == AvailableModsMode.Filtered ? Visibility.Visible : Visibility.Collapsed;
@@ -2111,7 +2111,7 @@ index 05bff42..e361a61 100644
 +                        view.Filter = (object o) => false;
 +                        break;
 +                }
-             }
++            }
 +        }
 +
 +        private class RecentModComparer : System.Collections.IComparer
@@ -2124,7 +2124,7 @@ index 05bff42..e361a61 100644
 +                DateTime a = dates.TryGetValue((IFrostyMod)x, out DateTime da) ? da : DateTime.MinValue;
 +                DateTime b = dates.TryGetValue((IFrostyMod)y, out DateTime db) ? db : DateTime.MinValue;
 +                return b.CompareTo(a);
-+            }
+             }
 +        }
 +
 +        private void showRecentButton_Click(object sender, RoutedEventArgs e)
@@ -2157,18 +2157,20 @@ index 05bff42..e361a61 100644
 +        {
 +            if (!int.TryParse(recentCountTextBox.Text, out int count) || count < 1)
 +                count = recentModsCount;
-+
+ 
+-            availableModsList.Items.Filter = new Predicate<object>((object a) => ((IFrostyMod)a).ModDetails.Title.ToLower().Contains(availableModsFilterTextBox.Text.ToLower()));
 +            recentModsCount = Math.Min(count, 1000);
 +            recentCountTextBox.Text = recentModsCount.ToString();
 +            Config.Add("RecentModsShown", recentModsCount, ConfigScope.Game);
 +            ApplyAvailableModsView();
-+        }
-+
-+        #endregion
- 
-             availableModsList.Items.Filter = new Predicate<object>((object a) => ((IFrostyMod)a).ModDetails.Title.ToLower().Contains(availableModsFilterTextBox.Text.ToLower()));
          }
-@@ -1973,7 +2677,7 @@ namespace FrostyModManager
+ 
++        #endregion
++
+         private void PART_ShowOnlyReplacementsCheckBox_Checked(object sender, RoutedEventArgs e)
+         {
+             UpdateConflicts();
+@@ -1973,7 +2674,7 @@ namespace FrostyModManager
              availableModsList.SelectedIndex = -1;
  
              IFrostyMod selectedMod = collectionModsList.SelectedItem as IFrostyMod;
