@@ -1,14 +1,10 @@
-# FrostyToolsuite
-The most advanced modding platform for games running on DICE's Frostbite game engine.
+# QuickInstall
 
-## Setup
+After extraction, first move your mods folder from previous Frosty mod folder if present, then double click FrostyModManager.exe
+Let it write to the cache (EBC) and other steps like the CHUNK file (may take a while depending on previous mod management, for me this was about 10 mins), then it will prompt to open BF2 normally for it to update the SDK. Do this, then it will say it will reopen Frosty once patched. It doesn't, so you can do this yourself.
 
-1. Download Git https://git-scm.com/download/win.
-2. Create an empty folder, go inside it, right click an empty space and hit "Git Bash Here". That should open up a command prompt.
-3. Press the green "Code" button in the repository and copy the text under "HTTPS".
-4. Type out ``git clone -b 1.0.6 <HTTPS code>`` in the command prompt and hit enter. This should clone the project files into the folder.
-5. Open the solution (found under FrostyEditor) with Visual Studio 2019, and make sure the project is set to ``DeveloperDebug`` and ``x64``. Close out of retarget window if prompted.
-6. Only build the projects themselves, never the solution.
+Upon opening, you should see your existing ModPacks still and extra features, so can try launching or re-arranging mods if you like.
 
-## License
-The Content, Name, Code, and all assets are licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License.
+If you have cache or other issues, try instead running FrostyModManager.exe as admin, otherwise let me know at https://twitch.tv/Darkness93_TTV as you can message me while I'm live or join the Discord server (the Tinyurl link is displayed there too). Cheers!
+
+Click "Instructions" for a breakdown of the new features I added
