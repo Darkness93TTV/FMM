@@ -19,6 +19,7 @@
                    Drop="FrostyWindow_Drop">
     <ctrl:FrostyWindow.Resources>
         <conv:BooleanToVisibilityConverter x:Key="booleanToVisibilityConverter" />
+        <local:ModAddedDateConverter x:Key="ModAddedDateConverter" />
         <Style x:Key="ContainerStyle"
                TargetType="{x:Type GroupItem}">
             <Setter Property="Template">
@@ -717,7 +718,7 @@
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="26" />
-                                        <RowDefinition Height="26" />
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
 
@@ -801,14 +802,69 @@
                                         </DockPanel>
                                     </Border>
 
-                                    <ctrl:FrostyWatermarkTextBox Grid.Row="1"
-                                                                 x:Name="availableModsFilterTextBox"
-                                                                 WatermarkText="Filter"
-                                                                 BorderThickness="1"
-                                                                 Margin="1,1,1,0"
-                                                                 VerticalContentAlignment="Center"
-                                                                 KeyUp="availableModsFilter_KeyUp"
-                                                                 LostFocus="availableModsFilter_LostFocus" />
+                                    <!-- Mod list display mode -->
+                                    <StackPanel Grid.Row="1">
+                                        <WrapPanel Margin="1,2,1,2">
+                                            <Button x:Name="showRecentButton"
+                                                    Height="22"
+                                                    Margin="0,0,4,0"
+                                                    Click="showRecentButton_Click"
+                                                    ToolTip="Show the mods most recently added to a mod list, with the date they were added">
+                                                <TextBlock Text="Show Recently Applied" Margin="6,0,6,2" VerticalAlignment="Center" />
+                                            </Button>
+                                            <Button x:Name="showFilteredButton"
+                                                    Height="22"
+                                                    Margin="0,0,4,0"
+                                                    Click="showFilteredButton_Click"
+                                                    ToolTip="Show all mods, with a filter box to search them">
+                                                <TextBlock Text="Show Filtered" Margin="6,0,6,2" VerticalAlignment="Center" />
+                                            </Button>
+                                            <Button x:Name="showNoneButton"
+                                                    Height="22"
+                                                    Click="showNoneButton_Click"
+                                                    ToolTip="Hide the mods in this panel">
+                                                <TextBlock Text="Show None" Margin="6,0,6,2" VerticalAlignment="Center" />
+                                            </Button>
+                                        </WrapPanel>
+
+                                        <StackPanel x:Name="recentOptionsPanel"
+                                                    Orientation="Horizontal"
+                                                    Margin="1,0,1,2"
+                                                    Visibility="Collapsed">
+                                            <TextBlock Text="Number Shown:"
+                                                       Foreground="{StaticResource FontColor}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,6,0" />
+                                            <TextBox x:Name="recentCountTextBox"
+                                                     Width="60"
+                                                     Height="22"
+                                                     Text="10"
+                                                     VerticalContentAlignment="Center"
+                                                     KeyUp="recentCountTextBox_KeyUp"
+                                                     LostFocus="recentCountTextBox_LostFocus"
+                                                     ToolTip="How many recently applied mods to show (press Enter)" />
+                                        </StackPanel>
+
+                                        <ctrl:FrostyWatermarkTextBox x:Name="availableModsFilterTextBox"
+                                                                     WatermarkText="Filter"
+                                                                     BorderThickness="1"
+                                                                     Margin="1,1,1,0"
+                                                                     Height="24"
+                                                                     VerticalContentAlignment="Center"
+                                                                     Visibility="Collapsed"
+                                                                     KeyUp="availableModsFilter_KeyUp"
+                                                                     LostFocus="availableModsFilter_LostFocus" />
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="availableModsHint"
+                                               Grid.Row="2"
+                                               Panel.ZIndex="5"
+                                               Text="Choose how to list your mods using the buttons above."
+                                               Foreground="{StaticResource FontColor}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Top"
+                                               Margin="0,30,0,0"
+                                               IsHitTestVisible="False" />
 
                                     <ListView x:Name="availableModsList"
                                               Grid.Row="2"
@@ -1006,6 +1062,17 @@
                                                                                VerticalAlignment="Top"
                                                                                Margin="0,4,0,0" />
                                                                 </Grid>
+                                                            </DataTemplate>
+                                                        </GridViewColumn.CellTemplate>
+                                                    </GridViewColumn>
+                                                    <GridViewColumn x:Name="addedDateColumn"
+                                                                    Header="Last Added"
+                                                                    Width="0">
+                                                        <GridViewColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Converter={StaticResource ModAddedDateConverter}}"
+                                                                           VerticalAlignment="Top"
+                                                                           Margin="0,4,0,0" />
                                                             </DataTemplate>
                                                         </GridViewColumn.CellTemplate>
                                                     </GridViewColumn>

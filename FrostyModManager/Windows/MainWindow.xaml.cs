@@ -398,9 +398,9 @@ namespace FrostyModManager
             availableMods = availableMods.OrderBy(o => o.Filename).ToList();
             availableModsList.ItemsSource = availableMods;
 
-            CollectionView view = (CollectionView)CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
-            PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase);
-            view.GroupDescriptions.Add(groupDescription);
+            recentModsCount = Math.Max(1, Config.Get<int>("RecentModsShown", 10, ConfigScope.Game));
+            recentCountTextBox.Text = recentModsCount.ToString();
+            ApplyAvailableModsView();
 
             foreach (string packName in Config.EnumerateKeys(ConfigScope.Pack))
             //foreach (string profileName in Config.EnumerateKeys("Profiles"))
@@ -433,6 +433,8 @@ namespace FrostyModManager
                     pack.AddMod(mod, isEnabled, backupFileName);
                 }
             }
+
+            SeedModAddedDates();
 
             if (packs.Count == 0)
                 AddPack("Default");
@@ -1491,10 +1493,7 @@ namespace FrostyModManager
             ICollectionView view = CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
 
             view.Refresh();
-            view.GroupDescriptions.Clear();
-
-            PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category");
-            view.GroupDescriptions.Add(groupDescription);
+            ApplyAvailableModsView();
 
             if (lastInstalledMod != null)
             {
@@ -1522,7 +1521,7 @@ namespace FrostyModManager
                         }) as FrostyMod;
 
                         if (mod != null)
-                            selectedPack.AddMod(mod);
+                            AddModFromUser(mod);
                     }
 
                     appliedModsList.Items.Refresh();
@@ -1928,9 +1927,11 @@ namespace FrostyModManager
             }
         }
 
-        // Sets the enabled checkbox of the mods in the chosen range.
-        // "None" applies the opposite state to the whole list, so Enabled:None unticks everything
-        // and Disabled:None ticks everything.
+        // Enabled:X ticks the chosen part of the list and unticks the rest.
+        // Disabled:X unticks the chosen part of the list and ticks the rest.
+        // This always gives the same result whatever the current state is, so every option works
+        // even when all mods are already ticked (or unticked). Enabled:None unticks everything and
+        // Disabled:None ticks everything.
         private void ApplyEnabledState(ComboBox box, bool enable)
         {
             if (box.SelectedIndex == -1 || selectedPack == null)
@@ -1939,26 +1940,17 @@ namespace FrostyModManager
             int choice = box.SelectedIndex;
             List<FrostyAppliedMod> mods = selectedPack.AppliedMods;
 
-            bool value = enable;
-            Tuple<int, int> range;
-            if (choice == 4)
-            {
-                value = !enable;
-                range = GetHalfRange(0, mods.Count);
-            }
-            else
-            {
-                range = GetHalfRange(choice, mods.Count);
-            }
+            // None selects an empty range, so the opposite state lands on the whole list
+            Tuple<int, int> range = choice == 4 ? null : GetHalfRange(choice, mods.Count);
 
-            if (range != null)
+            for (int i = 0; i < mods.Count; i++)
             {
-                for (int i = range.Item1; i <= range.Item2 && i < mods.Count; i++)
-                {
-                    // mods that could not be found cannot be toggled
-                    if (mods[i].IsFound)
-                        mods[i].IsEnabled = value;
-                }
+                bool inRange = range != null && i >= range.Item1 && i <= range.Item2;
+                bool value = inRange ? enable : !enable;
+
+                // mods that could not be found cannot be toggled
+                if (mods[i].IsFound)
+                    mods[i].IsEnabled = value;
             }
 
             // reset the dropdown so the same option can be picked again
@@ -2019,7 +2011,7 @@ namespace FrostyModManager
                 return;
 
             IFrostyMod selectedMod = availableModsList.SelectedItem as IFrostyMod;
-            selectedPack.AddMod(selectedMod);
+            AddModFromUser(selectedMod);
             appliedModsList.Items.Refresh();
 
             // focus on tab item
@@ -2042,7 +2034,7 @@ namespace FrostyModManager
         private void addModButton_Click(object sender, RoutedEventArgs e)
         {
             foreach (IFrostyMod mod in availableModsList.SelectedItems)
-                selectedPack.AddMod(mod);
+                AddModFromUser(mod);
 
             foreach (IFrostyMod item in availableModsList.Items)
             {
@@ -2051,7 +2043,7 @@ namespace FrostyModManager
 
                 if (collectionModsList != null)
                     foreach (IFrostyMod mod in collectionModsList.SelectedItems)
-                        selectedPack.AddMod(mod);
+                        AddModFromUser(mod);
             }
 
             appliedModsList.Items.Refresh();
@@ -2401,11 +2393,170 @@ namespace FrostyModManager
 
         private void availableModsFilter_LostFocus(object sender, RoutedEventArgs e)
         {
-            if (availableModsFilterTextBox.Text == "")
-            {
-                availableModsList.Items.Filter = null;
+            ApplyAvailableModsView();
+        }
+
+        #region Left panel display mode
+
+        private enum AvailableModsMode
+        {
+            NotChosen,
+            Recent,
+            Filtered,
+            None
+        }
+
+        // chosen again on every start, so it is deliberately not saved
+        private AvailableModsMode availableModsMode = AvailableModsMode.NotChosen;
+        private int recentModsCount = 10;
+
+        private void AddModFromUser(IFrostyMod mod)
+        {
+            if (mod == null)
                 return;
+
+            selectedPack.AddMod(mod);
+            ModAddedLog.Record(mod.Filename);
+            if (availableModsMode == AvailableModsMode.Recent)
+                ApplyAvailableModsView();
+        }
+
+        // mods that were already in a mod list before dates were tracked get the date their file was installed
+        private void SeedModAddedDates()
+        {
+            try
+            {
+                foreach (FrostyPack pack in packs)
+                {
+                    foreach (FrostyAppliedMod applied in pack.AppliedMods)
+                    {
+                        if (!applied.IsFound || applied.Mod == null)
+                            continue;
+
+                        string filePath = Path.Combine(modsDir.FullName, applied.Mod.Filename);
+                        DateTime when = File.Exists(filePath) ? File.GetCreationTimeUtc(filePath) : DateTime.UtcNow;
+                        ModAddedLog.Record(applied.Mod.Filename, when, onlyIfMissing: true);
+                    }
+                }
             }
+            catch
+            {
+            }
+        }
+
+        private void ApplyAvailableModsView()
+        {
+            if (availableModsList.ItemsSource == null)
+                return;
+
+            ListCollectionView view = CollectionViewSource.GetDefaultView(availableModsList.ItemsSource) as ListCollectionView;
+            if (view == null)
+                return;
+
+            recentOptionsPanel.Visibility = availableModsMode == AvailableModsMode.Recent ? Visibility.Visible : Visibility.Collapsed;
+            availableModsFilterTextBox.Visibility = availableModsMode == AvailableModsMode.Filtered ? Visibility.Visible : Visibility.Collapsed;
+            availableModsHint.Visibility = (availableModsMode == AvailableModsMode.NotChosen || availableModsMode == AvailableModsMode.None) ? Visibility.Visible : Visibility.Collapsed;
+            availableModsHint.Text = availableModsMode == AvailableModsMode.None ? "Mod list hidden. Use the buttons above to show mods." : "Choose how to list your mods using the buttons above.";
+            addedDateColumn.Width = availableModsMode == AvailableModsMode.Recent ? 130 : 0;
+
+            showRecentButton.FontWeight = availableModsMode == AvailableModsMode.Recent ? FontWeights.Bold : FontWeights.Normal;
+            showFilteredButton.FontWeight = availableModsMode == AvailableModsMode.Filtered ? FontWeights.Bold : FontWeights.Normal;
+            showNoneButton.FontWeight = availableModsMode == AvailableModsMode.None ? FontWeights.Bold : FontWeights.Normal;
+
+            using (view.DeferRefresh())
+            {
+                view.GroupDescriptions.Clear();
+                view.CustomSort = null;
+
+                switch (availableModsMode)
+                {
+                    case AvailableModsMode.Recent:
+                        {
+                            var recent = availableMods
+                                .Select(m => new { Mod = m, Date = ModAddedLog.Get(m) })
+                                .Where(x => x.Date.HasValue)
+                                .OrderByDescending(x => x.Date.Value)
+                                .Take(recentModsCount)
+                                .ToList();
+                            HashSet<IFrostyMod> shown = new HashSet<IFrostyMod>(recent.Select(x => x.Mod));
+                            Dictionary<IFrostyMod, DateTime> dates = recent.ToDictionary(x => x.Mod, x => x.Date.Value);
+
+                            view.Filter = (object o) => shown.Contains((IFrostyMod)o);
+                            view.CustomSort = new RecentModComparer(dates);
+                            break;
+                        }
+                    case AvailableModsMode.Filtered:
+                        {
+                            view.GroupDescriptions.Add(new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase));
+                            string text = availableModsFilterTextBox.Text;
+                            if (string.IsNullOrEmpty(text))
+                                view.Filter = null;
+                            else
+                            {
+                                string lower = text.ToLower();
+                                view.Filter = (object o) => ((IFrostyMod)o).ModDetails.Title.ToLower().Contains(lower);
+                            }
+                            break;
+                        }
+                    default:
+                        view.GroupDescriptions.Add(new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase));
+                        view.Filter = (object o) => false;
+                        break;
+                }
+            }
+        }
+
+        private class RecentModComparer : System.Collections.IComparer
+        {
+            private readonly Dictionary<IFrostyMod, DateTime> dates;
+            public RecentModComparer(Dictionary<IFrostyMod, DateTime> d) { dates = d; }
+
+            public int Compare(object x, object y)
+            {
+                DateTime a = dates.TryGetValue((IFrostyMod)x, out DateTime da) ? da : DateTime.MinValue;
+                DateTime b = dates.TryGetValue((IFrostyMod)y, out DateTime db) ? db : DateTime.MinValue;
+                return b.CompareTo(a);
+            }
+        }
+
+        private void showRecentButton_Click(object sender, RoutedEventArgs e)
+        {
+            availableModsMode = AvailableModsMode.Recent;
+            ApplyAvailableModsView();
+        }
+
+        private void showFilteredButton_Click(object sender, RoutedEventArgs e)
+        {
+            availableModsMode = AvailableModsMode.Filtered;
+            ApplyAvailableModsView();
+        }
+
+        private void showNoneButton_Click(object sender, RoutedEventArgs e)
+        {
+            availableModsMode = AvailableModsMode.None;
+            ApplyAvailableModsView();
+        }
+
+        private void recentCountTextBox_KeyUp(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+                ApplyRecentCount();
+        }
+
+        private void recentCountTextBox_LostFocus(object sender, RoutedEventArgs e) => ApplyRecentCount();
+
+        private void ApplyRecentCount()
+        {
+            if (!int.TryParse(recentCountTextBox.Text, out int count) || count < 1)
+                count = recentModsCount;
+
+            recentModsCount = Math.Min(count, 1000);
+            recentCountTextBox.Text = recentModsCount.ToString();
+            Config.Add("RecentModsShown", recentModsCount, ConfigScope.Game);
+            ApplyAvailableModsView();
+        }
+
+        #endregion
 
             availableModsList.Items.Filter = new Predicate<object>((object a) => ((IFrostyMod)a).ModDetails.Title.ToLower().Contains(availableModsFilterTextBox.Text.ToLower()));
         }
@@ -2526,7 +2677,7 @@ namespace FrostyModManager
             availableModsList.SelectedIndex = -1;
 
             IFrostyMod selectedMod = collectionModsList.SelectedItem as IFrostyMod;
-            selectedPack.AddMod(selectedMod);
+            AddModFromUser(selectedMod);
             appliedModsList.Items.Refresh();
 
             // focus on tab item

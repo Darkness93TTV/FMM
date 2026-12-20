@@ -177,6 +177,7 @@
     </Compile>
     <Compile Include="FileUnblocker.cs" />
     <Compile Include="FrostyPack.cs" />
+    <Compile Include="ModAddedLog.cs" />
     <Compile Include="Windows\AddProfileWindow.xaml.cs">
       <DependentUpon>AddProfileWindow.xaml</DependentUpon>
     </Compile>

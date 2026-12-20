@@ -34,7 +34,7 @@ index 4bf7072..bc484ec 100644
                                   Value="Maximized">
                              <Setter Property="Visibility"
 diff --git a/FrostyModManager/FrostyModManager.csproj b/FrostyModManager/FrostyModManager.csproj
-index 9267e34..0dcb00d 100644
+index 9267e34..5bb3abe 100644
 --- a/FrostyModManager/FrostyModManager.csproj
 +++ b/FrostyModManager/FrostyModManager.csproj
 @@ -117,6 +117,18 @@
@@ -72,7 +72,15 @@ index 9267e34..0dcb00d 100644
      <Compile Include="Windows\ConfigWindow.xaml.cs">
        <DependentUpon>ConfigWindow.xaml</DependentUpon>
      </Compile>
-@@ -257,6 +278,7 @@
+@@ -156,6 +177,7 @@
+     </Compile>
+     <Compile Include="FileUnblocker.cs" />
+     <Compile Include="FrostyPack.cs" />
++    <Compile Include="ModAddedLog.cs" />
+     <Compile Include="Windows\AddProfileWindow.xaml.cs">
+       <DependentUpon>AddProfileWindow.xaml</DependentUpon>
+     </Compile>
+@@ -257,6 +279,7 @@
    </ItemGroup>
    <ItemGroup>
      <Resource Include="Images\Remove.png" />
@@ -442,6 +450,125 @@ Qe*gdg07*qoM6N<$f*mKyIsgCw
 literal 0
 HcmV?d00001
 
+diff --git a/FrostyModManager/ModAddedLog.cs b/FrostyModManager/ModAddedLog.cs
+new file mode 100644
+index 0000000..f564c8c
+--- /dev/null
++++ b/FrostyModManager/ModAddedLog.cs
+@@ -0,0 +1,113 @@
++using Newtonsoft.Json;
++using System;
++using System.Collections.Generic;
++using System.Globalization;
++using System.IO;
++using Frosty.Core.Mod;
++using System.Windows.Data;
++
++namespace FrostyModManager
++{
++    /// <summary>
++    /// Remembers when each mod was last added to a mod list, so the left hand panel can show recently applied mods.
++    /// Stored next to the manager in ModAddedDates.json (UTC ticks by mod file name).
++    /// </summary>
++    public static class ModAddedLog
++    {
++        private static readonly object sync = new object();
++        private static Dictionary<string, long> dates;
++        private static readonly string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ModAddedDates.json");
++
++        public static bool FileExisted { get; private set; }
++
++        private static void EnsureLoaded()
++        {
++            if (dates != null)
++                return;
++
++            try
++            {
++                FileExisted = File.Exists(path);
++                dates = FileExisted ? JsonConvert.DeserializeObject<Dictionary<string, long>>(File.ReadAllText(path)) : null;
++            }
++            catch
++            {
++                dates = null;
++            }
++
++            if (dates == null)
++                dates = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
++            else
++                dates = new Dictionary<string, long>(dates, StringComparer.OrdinalIgnoreCase);
++        }
++
++        private static void Save()
++        {
++            try
++            {
++                File.WriteAllText(path, JsonConvert.SerializeObject(dates, Formatting.Indented));
++            }
++            catch
++            {
++                // not being able to save the history is not an error worth interrupting for
++            }
++        }
++
++        public static void Record(string filename, DateTime? when = null, bool onlyIfMissing = false)
++        {
++            if (string.IsNullOrEmpty(filename))
++                return;
++
++            lock (sync)
++            {
++                EnsureLoaded();
++                if (onlyIfMissing && dates.ContainsKey(filename))
++                    return;
++                dates[filename] = (when ?? DateTime.UtcNow).Ticks;
++                Save();
++            }
++        }
++
++        public static DateTime? Get(string filename)
++        {
++            lock (sync)
++            {
++                EnsureLoaded();
++                return dates.TryGetValue(filename ?? "", out long ticks) ? new DateTime(ticks, DateTimeKind.Utc) : (DateTime?)null;
++            }
++        }
++
++        /// <summary>Latest add date of a mod, or of any mod inside a collection.</summary>
++        public static DateTime? Get(IFrostyMod mod)
++        {
++            if (mod == null)
++                return null;
++
++            DateTime? best = Get(mod.Filename);
++            if (mod is FrostyModCollection collection)
++            {
++                foreach (FrostyMod child in collection.Mods)
++                {
++                    DateTime? d = Get(child.Filename);
++                    if (d.HasValue && (!best.HasValue || d.Value > best.Value))
++                        best = d;
++                }
++            }
++            return best;
++        }
++    }
++
++    public class ModAddedDateConverter : IValueConverter
++    {
++        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
++        {
++            DateTime? d = ModAddedLog.Get(value as IFrostyMod);
++            return d.HasValue ? d.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm", CultureInfo.CurrentCulture) : "";
++        }
++
++        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
++        {
++            throw new NotImplementedException();
++        }
++    }
++}
 diff --git a/FrostyModManager/Properties/AssemblyInfo.cs b/FrostyModManager/Properties/AssemblyInfo.cs
 index e738a56..fb51624 100644
 --- a/FrostyModManager/Properties/AssemblyInfo.cs
@@ -552,10 +679,10 @@ index 0000000..03ac788
 +}
 diff --git a/FrostyModManager/Windows/InstructionsWindow.xaml b/FrostyModManager/Windows/InstructionsWindow.xaml
 new file mode 100644
-index 0000000..8e3dbc9
+index 0000000..8e90d17
 --- /dev/null
 +++ b/FrostyModManager/Windows/InstructionsWindow.xaml
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,50 @@
 +<ctrl:FrostyWindow x:Class="FrostyModManager.InstructionsWindow"
 +        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 +        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -583,7 +710,9 @@ index 0000000..8e3dbc9
 +                <TextBlock Text="Window size" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
 +                <TextBlock Text="The Applied Mods toolbar (arrows, Remove, Undo and the Enabled and Disabled dropdowns) wraps onto a second line when the window is narrow, so nothing is cut off. Maximising Frosty still gives the most room." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
 +                <TextBlock Text="Enabled and Disabled dropdowns" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
-+                <TextBlock Text="Enabled: ticks the checkboxes for part of the list (All, Top Half, Middle Half, Bottom Half or None). Disabled: unticks the checkboxes for the same choices. For example, Enabled: Middle Half ticks the middle half, and Disabled: Bottom Half unticks the bottom half. Other mods are left as they are, apart from None, which applies the opposite state to the whole list." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
++                <TextBlock Text="Enabled: ticks the checkboxes for part of the list (All, Top Half, Middle Half, Bottom Half or None) and unticks the rest. Disabled: does the reverse: it unticks that part and ticks the rest. For example, Enabled: Middle Half leaves only the middle half ticked, and Disabled: Bottom Half unticks the bottom half and ticks everything above it. Every option works whatever is currently ticked. Enabled: None unticks every mod, and Disabled: None ticks every mod." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
++                <TextBlock Text="Left mod panel (chosen on every start)" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
++                <TextBlock Text="The Available Mods list starts empty each time the manager opens. Choose Show Recently Applied to list the mods most recently added to a mod list, newest first, with the date and time each was added. The Number Shown box sets how many to list (type a number and press Enter). Choose Show Filtered for the full list grouped by category with the Filter box. Choose Show None to hide the list. Mods that were already in a list before this feature use the date their file was installed." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
 +                <TextBlock Text="Actions tab" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
 +                <TextBlock Text="Shows which mods modify, replace, add to or merge each resource, so you can spot conflicts. Mods are read in parallel and each mod's result is remembered, so after the first build only new mods need reading, and reopening it with no changes is instant. The Log tab prints how long each step took." Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
 +                <TextBlock Text="Launching with mods (speed boost)" Foreground="{StaticResource FontColor}" FontFamily="Global User Interface" FontSize="15" FontWeight="SemiBold" Margin="0,12,0,4" />
@@ -623,10 +752,18 @@ index 0000000..501dbe7
 +    }
 +}
 diff --git a/FrostyModManager/Windows/MainWindow.xaml b/FrostyModManager/Windows/MainWindow.xaml
-index a0db3c5..cbc55c0 100644
+index a0db3c5..47afe57 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml
 +++ b/FrostyModManager/Windows/MainWindow.xaml
-@@ -400,6 +400,62 @@
+@@ -19,6 +19,7 @@
+                    Drop="FrostyWindow_Drop">
+     <ctrl:FrostyWindow.Resources>
+         <conv:BooleanToVisibilityConverter x:Key="booleanToVisibilityConverter" />
++        <local:ModAddedDateConverter x:Key="ModAddedDateConverter" />
+         <Style x:Key="ContainerStyle"
+                TargetType="{x:Type GroupItem}">
+             <Setter Property="Template">
+@@ -400,6 +401,62 @@
                                  DockPanel.Dock="Left" />
                      </DockPanel>
                  </Border>
@@ -689,7 +826,112 @@ index a0db3c5..cbc55c0 100644
              </Grid>
  
              <!-- Main Content -->
-@@ -1349,26 +1405,29 @@
+@@ -661,7 +718,7 @@
+                                 <Grid>
+                                     <Grid.RowDefinitions>
+                                         <RowDefinition Height="26" />
+-                                        <RowDefinition Height="26" />
++                                        <RowDefinition Height="Auto" />
+                                         <RowDefinition Height="*" />
+                                     </Grid.RowDefinitions>
+ 
+@@ -745,14 +802,69 @@
+                                         </DockPanel>
+                                     </Border>
+ 
+-                                    <ctrl:FrostyWatermarkTextBox Grid.Row="1"
+-                                                                 x:Name="availableModsFilterTextBox"
+-                                                                 WatermarkText="Filter"
+-                                                                 BorderThickness="1"
+-                                                                 Margin="1,1,1,0"
+-                                                                 VerticalContentAlignment="Center"
+-                                                                 KeyUp="availableModsFilter_KeyUp"
+-                                                                 LostFocus="availableModsFilter_LostFocus" />
++                                    <!-- Mod list display mode -->
++                                    <StackPanel Grid.Row="1">
++                                        <WrapPanel Margin="1,2,1,2">
++                                            <Button x:Name="showRecentButton"
++                                                    Height="22"
++                                                    Margin="0,0,4,0"
++                                                    Click="showRecentButton_Click"
++                                                    ToolTip="Show the mods most recently added to a mod list, with the date they were added">
++                                                <TextBlock Text="Show Recently Applied" Margin="6,0,6,2" VerticalAlignment="Center" />
++                                            </Button>
++                                            <Button x:Name="showFilteredButton"
++                                                    Height="22"
++                                                    Margin="0,0,4,0"
++                                                    Click="showFilteredButton_Click"
++                                                    ToolTip="Show all mods, with a filter box to search them">
++                                                <TextBlock Text="Show Filtered" Margin="6,0,6,2" VerticalAlignment="Center" />
++                                            </Button>
++                                            <Button x:Name="showNoneButton"
++                                                    Height="22"
++                                                    Click="showNoneButton_Click"
++                                                    ToolTip="Hide the mods in this panel">
++                                                <TextBlock Text="Show None" Margin="6,0,6,2" VerticalAlignment="Center" />
++                                            </Button>
++                                        </WrapPanel>
++
++                                        <StackPanel x:Name="recentOptionsPanel"
++                                                    Orientation="Horizontal"
++                                                    Margin="1,0,1,2"
++                                                    Visibility="Collapsed">
++                                            <TextBlock Text="Number Shown:"
++                                                       Foreground="{StaticResource FontColor}"
++                                                       VerticalAlignment="Center"
++                                                       Margin="0,0,6,0" />
++                                            <TextBox x:Name="recentCountTextBox"
++                                                     Width="60"
++                                                     Height="22"
++                                                     Text="10"
++                                                     VerticalContentAlignment="Center"
++                                                     KeyUp="recentCountTextBox_KeyUp"
++                                                     LostFocus="recentCountTextBox_LostFocus"
++                                                     ToolTip="How many recently applied mods to show (press Enter)" />
++                                        </StackPanel>
++
++                                        <ctrl:FrostyWatermarkTextBox x:Name="availableModsFilterTextBox"
++                                                                     WatermarkText="Filter"
++                                                                     BorderThickness="1"
++                                                                     Margin="1,1,1,0"
++                                                                     Height="24"
++                                                                     VerticalContentAlignment="Center"
++                                                                     Visibility="Collapsed"
++                                                                     KeyUp="availableModsFilter_KeyUp"
++                                                                     LostFocus="availableModsFilter_LostFocus" />
++                                    </StackPanel>
++
++                                    <TextBlock x:Name="availableModsHint"
++                                               Grid.Row="2"
++                                               Panel.ZIndex="5"
++                                               Text="Choose how to list your mods using the buttons above."
++                                               Foreground="{StaticResource FontColor}"
++                                               HorizontalAlignment="Center"
++                                               VerticalAlignment="Top"
++                                               Margin="0,30,0,0"
++                                               IsHitTestVisible="False" />
+ 
+                                     <ListView x:Name="availableModsList"
+                                               Grid.Row="2"
+@@ -953,6 +1065,17 @@
+                                                             </DataTemplate>
+                                                         </GridViewColumn.CellTemplate>
+                                                     </GridViewColumn>
++                                                    <GridViewColumn x:Name="addedDateColumn"
++                                                                    Header="Last Added"
++                                                                    Width="0">
++                                                        <GridViewColumn.CellTemplate>
++                                                            <DataTemplate>
++                                                                <TextBlock Text="{Binding Converter={StaticResource ModAddedDateConverter}}"
++                                                                           VerticalAlignment="Top"
++                                                                           Margin="0,4,0,0" />
++                                                            </DataTemplate>
++                                                        </GridViewColumn.CellTemplate>
++                                                    </GridViewColumn>
+                                                 </GridView.Columns>
+                                             </GridView>
+                                         </ListView.View>
+@@ -1349,26 +1472,29 @@
                                                  Header="Applied Mods">
                                  <Grid>
                                      <Grid.RowDefinitions>
@@ -723,7 +965,7 @@ index a0db3c5..cbc55c0 100644
                                                                 Margin="0,0,2,0" />
                                                      </Button>
                                                      <!-- Up Button -->
-@@ -1377,6 +1436,9 @@
+@@ -1377,6 +1503,9 @@
                                                              Click="upButton_Click"
                                                              ToolTip="Move mod up in list &#x0a;Shift click to move up 5 spaces &#x0a;Ctrl Shift click to move to top">
                                                          <Image Source="/FrostyModManager;component/Images/Up.png"
@@ -733,7 +975,7 @@ index a0db3c5..cbc55c0 100644
                                                                 Margin="0,0,2,0" />
                                                      </Button>
                                                      <!-- Remove Button -->
-@@ -1385,9 +1447,57 @@
+@@ -1385,9 +1514,57 @@
                                                              Click="removeButton_Click"
                                                              ToolTip="Remove mod from list">
                                                          <Image Source="/FrostyModManager;component/Images/Remove.png"
@@ -792,7 +1034,7 @@ index a0db3c5..cbc55c0 100644
                                              </Border>
  
                                              <!-- Loading Order -->
-@@ -1419,16 +1529,46 @@
+@@ -1419,16 +1596,46 @@
                                                      Margin="1,0,0,0"
                                                      HorizontalAlignment="Stretch"
                                                      DockPanel.Dock="Left" />
@@ -840,7 +1082,7 @@ index a0db3c5..cbc55c0 100644
                                          <ListBox.ItemTemplate>
                                              <DataTemplate>
                                                  <Grid>
-@@ -1462,6 +1602,8 @@
+@@ -1462,6 +1669,8 @@
                                                     BasedOn="{StaticResource {x:Type ListBoxItem}}">
                                                  <Setter Property="DockPanel.Dock"
                                                          Value="Top" />
@@ -850,7 +1092,7 @@ index a0db3c5..cbc55c0 100644
                                          </ListBox.ItemContainerStyle>
                                          <ListBox.ItemsPanel>
 diff --git a/FrostyModManager/Windows/MainWindow.xaml.cs b/FrostyModManager/Windows/MainWindow.xaml.cs
-index 05bff42..682b5f5 100644
+index 05bff42..e361a61 100644
 --- a/FrostyModManager/Windows/MainWindow.xaml.cs
 +++ b/FrostyModManager/Windows/MainWindow.xaml.cs
 @@ -213,6 +213,16 @@ namespace FrostyModManager
@@ -929,7 +1171,29 @@ index 05bff42..682b5f5 100644
              //string gamePath = Config.Get<string>("Init", "GamePath", "");
              //string gameProfileName = Config.Get<string>("Init", "Profile", "");
  
-@@ -621,6 +622,9 @@ namespace FrostyModManager
+@@ -397,9 +398,9 @@ namespace FrostyModManager
+             availableMods = availableMods.OrderBy(o => o.Filename).ToList();
+             availableModsList.ItemsSource = availableMods;
+ 
+-            CollectionView view = (CollectionView)CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
+-            PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase);
+-            view.GroupDescriptions.Add(groupDescription);
++            recentModsCount = Math.Max(1, Config.Get<int>("RecentModsShown", 10, ConfigScope.Game));
++            recentCountTextBox.Text = recentModsCount.ToString();
++            ApplyAvailableModsView();
+ 
+             foreach (string packName in Config.EnumerateKeys(ConfigScope.Pack))
+             //foreach (string profileName in Config.EnumerateKeys("Profiles"))
+@@ -433,6 +434,8 @@ namespace FrostyModManager
+                 }
+             }
+ 
++            SeedModAddedDates();
++
+             if (packs.Count == 0)
+                 AddPack("Default");
+             packsComboBox.ItemsSource = packs;
+@@ -621,6 +624,9 @@ namespace FrostyModManager
  
          private void upButton_Click(object sender, RoutedEventArgs e)
          {
@@ -939,7 +1203,7 @@ index 05bff42..682b5f5 100644
              if (orderComboBox.SelectedIndex == 0)
              {
                  for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-@@ -645,6 +649,12 @@ namespace FrostyModManager
+@@ -645,6 +651,12 @@ namespace FrostyModManager
                      selectedPack.MoveModsBottom(appliedModsList.SelectedItems);
                  }
              }
@@ -952,7 +1216,7 @@ index 05bff42..682b5f5 100644
              appliedModsList.Items.Refresh();
  
              updateAppliedModButtons();
-@@ -652,6 +662,9 @@ namespace FrostyModManager
+@@ -652,6 +664,9 @@ namespace FrostyModManager
  
          private void downButton_Click(object sender, RoutedEventArgs e)
          {
@@ -962,7 +1226,7 @@ index 05bff42..682b5f5 100644
              if (orderComboBox.SelectedIndex == 0)
              {
                  for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-@@ -676,6 +689,12 @@ namespace FrostyModManager
+@@ -676,6 +691,12 @@ namespace FrostyModManager
                      selectedPack.MoveModsTop(appliedModsList.SelectedItems);
                  }
              }
@@ -975,7 +1239,28 @@ index 05bff42..682b5f5 100644
              appliedModsList.Items.Refresh();
  
              updateAppliedModButtons();
-@@ -1538,8 +1557,439 @@ namespace FrostyModManager
+@@ -1472,10 +1493,7 @@ namespace FrostyModManager
+             ICollectionView view = CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
+ 
+             view.Refresh();
+-            view.GroupDescriptions.Clear();
+-
+-            PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category");
+-            view.GroupDescriptions.Add(groupDescription);
++            ApplyAvailableModsView();
+ 
+             if (lastInstalledMod != null)
+             {
+@@ -1503,7 +1521,7 @@ namespace FrostyModManager
+                         }) as FrostyMod;
+ 
+                         if (mod != null)
+-                            selectedPack.AddMod(mod);
++                            AddModFromUser(mod);
+                     }
+ 
+                     appliedModsList.Items.Refresh();
+@@ -1538,8 +1556,432 @@ namespace FrostyModManager
  
          private void appliedModsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => updateAppliedModButtons();
  
@@ -1350,9 +1635,11 @@ index 05bff42..682b5f5 100644
 +            }
 +        }
 +
-+        // Sets the enabled checkbox of the mods in the chosen range.
-+        // "None" applies the opposite state to the whole list, so Enabled:None unticks everything
-+        // and Disabled:None ticks everything.
++        // Enabled:X ticks the chosen part of the list and unticks the rest.
++        // Disabled:X unticks the chosen part of the list and ticks the rest.
++        // This always gives the same result whatever the current state is, so every option works
++        // even when all mods are already ticked (or unticked). Enabled:None unticks everything and
++        // Disabled:None ticks everything.
 +        private void ApplyEnabledState(ComboBox box, bool enable)
 +        {
 +            if (box.SelectedIndex == -1 || selectedPack == null)
@@ -1361,26 +1648,17 @@ index 05bff42..682b5f5 100644
 +            int choice = box.SelectedIndex;
 +            List<FrostyAppliedMod> mods = selectedPack.AppliedMods;
 +
-+            bool value = enable;
-+            Tuple<int, int> range;
-+            if (choice == 4)
-+            {
-+                value = !enable;
-+                range = GetHalfRange(0, mods.Count);
-+            }
-+            else
-+            {
-+                range = GetHalfRange(choice, mods.Count);
-+            }
++            // None selects an empty range, so the opposite state lands on the whole list
++            Tuple<int, int> range = choice == 4 ? null : GetHalfRange(choice, mods.Count);
 +
-+            if (range != null)
++            for (int i = 0; i < mods.Count; i++)
 +            {
-+                for (int i = range.Item1; i <= range.Item2 && i < mods.Count; i++)
-+                {
-+                    // mods that could not be found cannot be toggled
-+                    if (mods[i].IsFound)
-+                        mods[i].IsEnabled = value;
-+                }
++                bool inRange = range != null && i >= range.Item1 && i <= range.Item2;
++                bool value = inRange ? enable : !enable;
++
++                // mods that could not be found cannot be toggled
++                if (mods[i].IsFound)
++                    mods[i].IsEnabled = value;
 +            }
 +
 +            // reset the dropdown so the same option can be picked again
@@ -1415,7 +1693,34 @@ index 05bff42..682b5f5 100644
              if (appliedModsList.SelectedItem != null)
              {
                  removeButton.IsEnabled = true;
-@@ -1616,12 +2066,51 @@ namespace FrostyModManager
+@@ -1569,7 +2011,7 @@ namespace FrostyModManager
+                 return;
+ 
+             IFrostyMod selectedMod = availableModsList.SelectedItem as IFrostyMod;
+-            selectedPack.AddMod(selectedMod);
++            AddModFromUser(selectedMod);
+             appliedModsList.Items.Refresh();
+ 
+             // focus on tab item
+@@ -1592,7 +2034,7 @@ namespace FrostyModManager
+         private void addModButton_Click(object sender, RoutedEventArgs e)
+         {
+             foreach (IFrostyMod mod in availableModsList.SelectedItems)
+-                selectedPack.AddMod(mod);
++                AddModFromUser(mod);
+ 
+             foreach (IFrostyMod item in availableModsList.Items)
+             {
+@@ -1601,7 +2043,7 @@ namespace FrostyModManager
+ 
+                 if (collectionModsList != null)
+                     foreach (IFrostyMod mod in collectionModsList.SelectedItems)
+-                        selectedPack.AddMod(mod);
++                        AddModFromUser(mod);
+             }
+ 
+             appliedModsList.Items.Refresh();
+@@ -1616,12 +2058,51 @@ namespace FrostyModManager
                  UpdateConflicts();
  
              conflictsTabItem.Visibility = Visibility.Visible;
@@ -1467,7 +1772,7 @@ index 05bff42..682b5f5 100644
              StringBuilder sb = new StringBuilder();
              List<ModResourceInfo> totalResourceList = new List<ModResourceInfo>();
  
-@@ -1631,88 +2120,148 @@ namespace FrostyModManager
+@@ -1631,88 +2112,148 @@ namespace FrostyModManager
              FrostyTaskWindow.Show("Updating Actions", "", (task) => {
                  try
                  {
@@ -1672,7 +1977,7 @@ index 05bff42..682b5f5 100644
  
                  }
                  catch (OperationCanceledException)
-@@ -1790,12 +2339,16 @@ namespace FrostyModManager
+@@ -1790,12 +2331,16 @@ namespace FrostyModManager
              foreach (GridViewColumn gvc in columns)
                  gv.Columns.Add(gvc);
  
@@ -1690,6 +1995,188 @@ index 05bff42..682b5f5 100644
              Dispatcher.BeginInvoke((Action)(() => tabControl.SelectedItem = conflictsTabItem));
              conflictsListView.ItemsSource = totalResourceList;
              conflictsListView.SelectedIndex = 0;
+@@ -1848,11 +2393,170 @@ namespace FrostyModManager
+ 
+         private void availableModsFilter_LostFocus(object sender, RoutedEventArgs e)
+         {
+-            if (availableModsFilterTextBox.Text == "")
++            ApplyAvailableModsView();
++        }
++
++        #region Left panel display mode
++
++        private enum AvailableModsMode
++        {
++            NotChosen,
++            Recent,
++            Filtered,
++            None
++        }
++
++        // chosen again on every start, so it is deliberately not saved
++        private AvailableModsMode availableModsMode = AvailableModsMode.NotChosen;
++        private int recentModsCount = 10;
++
++        private void AddModFromUser(IFrostyMod mod)
++        {
++            if (mod == null)
++                return;
++
++            selectedPack.AddMod(mod);
++            ModAddedLog.Record(mod.Filename);
++            if (availableModsMode == AvailableModsMode.Recent)
++                ApplyAvailableModsView();
++        }
++
++        // mods that were already in a mod list before dates were tracked get the date their file was installed
++        private void SeedModAddedDates()
++        {
++            try
+             {
+-                availableModsList.Items.Filter = null;
++                foreach (FrostyPack pack in packs)
++                {
++                    foreach (FrostyAppliedMod applied in pack.AppliedMods)
++                    {
++                        if (!applied.IsFound || applied.Mod == null)
++                            continue;
++
++                        string filePath = Path.Combine(modsDir.FullName, applied.Mod.Filename);
++                        DateTime when = File.Exists(filePath) ? File.GetCreationTimeUtc(filePath) : DateTime.UtcNow;
++                        ModAddedLog.Record(applied.Mod.Filename, when, onlyIfMissing: true);
++                    }
++                }
++            }
++            catch
++            {
++            }
++        }
++
++        private void ApplyAvailableModsView()
++        {
++            if (availableModsList.ItemsSource == null)
++                return;
++
++            ListCollectionView view = CollectionViewSource.GetDefaultView(availableModsList.ItemsSource) as ListCollectionView;
++            if (view == null)
+                 return;
++
++            recentOptionsPanel.Visibility = availableModsMode == AvailableModsMode.Recent ? Visibility.Visible : Visibility.Collapsed;
++            availableModsFilterTextBox.Visibility = availableModsMode == AvailableModsMode.Filtered ? Visibility.Visible : Visibility.Collapsed;
++            availableModsHint.Visibility = (availableModsMode == AvailableModsMode.NotChosen || availableModsMode == AvailableModsMode.None) ? Visibility.Visible : Visibility.Collapsed;
++            availableModsHint.Text = availableModsMode == AvailableModsMode.None ? "Mod list hidden. Use the buttons above to show mods." : "Choose how to list your mods using the buttons above.";
++            addedDateColumn.Width = availableModsMode == AvailableModsMode.Recent ? 130 : 0;
++
++            showRecentButton.FontWeight = availableModsMode == AvailableModsMode.Recent ? FontWeights.Bold : FontWeights.Normal;
++            showFilteredButton.FontWeight = availableModsMode == AvailableModsMode.Filtered ? FontWeights.Bold : FontWeights.Normal;
++            showNoneButton.FontWeight = availableModsMode == AvailableModsMode.None ? FontWeights.Bold : FontWeights.Normal;
++
++            using (view.DeferRefresh())
++            {
++                view.GroupDescriptions.Clear();
++                view.CustomSort = null;
++
++                switch (availableModsMode)
++                {
++                    case AvailableModsMode.Recent:
++                        {
++                            var recent = availableMods
++                                .Select(m => new { Mod = m, Date = ModAddedLog.Get(m) })
++                                .Where(x => x.Date.HasValue)
++                                .OrderByDescending(x => x.Date.Value)
++                                .Take(recentModsCount)
++                                .ToList();
++                            HashSet<IFrostyMod> shown = new HashSet<IFrostyMod>(recent.Select(x => x.Mod));
++                            Dictionary<IFrostyMod, DateTime> dates = recent.ToDictionary(x => x.Mod, x => x.Date.Value);
++
++                            view.Filter = (object o) => shown.Contains((IFrostyMod)o);
++                            view.CustomSort = new RecentModComparer(dates);
++                            break;
++                        }
++                    case AvailableModsMode.Filtered:
++                        {
++                            view.GroupDescriptions.Add(new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase));
++                            string text = availableModsFilterTextBox.Text;
++                            if (string.IsNullOrEmpty(text))
++                                view.Filter = null;
++                            else
++                            {
++                                string lower = text.ToLower();
++                                view.Filter = (object o) => ((IFrostyMod)o).ModDetails.Title.ToLower().Contains(lower);
++                            }
++                            break;
++                        }
++                    default:
++                        view.GroupDescriptions.Add(new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase));
++                        view.Filter = (object o) => false;
++                        break;
++                }
+             }
++        }
++
++        private class RecentModComparer : System.Collections.IComparer
++        {
++            private readonly Dictionary<IFrostyMod, DateTime> dates;
++            public RecentModComparer(Dictionary<IFrostyMod, DateTime> d) { dates = d; }
++
++            public int Compare(object x, object y)
++            {
++                DateTime a = dates.TryGetValue((IFrostyMod)x, out DateTime da) ? da : DateTime.MinValue;
++                DateTime b = dates.TryGetValue((IFrostyMod)y, out DateTime db) ? db : DateTime.MinValue;
++                return b.CompareTo(a);
++            }
++        }
++
++        private void showRecentButton_Click(object sender, RoutedEventArgs e)
++        {
++            availableModsMode = AvailableModsMode.Recent;
++            ApplyAvailableModsView();
++        }
++
++        private void showFilteredButton_Click(object sender, RoutedEventArgs e)
++        {
++            availableModsMode = AvailableModsMode.Filtered;
++            ApplyAvailableModsView();
++        }
++
++        private void showNoneButton_Click(object sender, RoutedEventArgs e)
++        {
++            availableModsMode = AvailableModsMode.None;
++            ApplyAvailableModsView();
++        }
++
++        private void recentCountTextBox_KeyUp(object sender, KeyEventArgs e)
++        {
++            if (e.Key == Key.Enter)
++                ApplyRecentCount();
++        }
++
++        private void recentCountTextBox_LostFocus(object sender, RoutedEventArgs e) => ApplyRecentCount();
++
++        private void ApplyRecentCount()
++        {
++            if (!int.TryParse(recentCountTextBox.Text, out int count) || count < 1)
++                count = recentModsCount;
++
++            recentModsCount = Math.Min(count, 1000);
++            recentCountTextBox.Text = recentModsCount.ToString();
++            Config.Add("RecentModsShown", recentModsCount, ConfigScope.Game);
++            ApplyAvailableModsView();
++        }
++
++        #endregion
+ 
+             availableModsList.Items.Filter = new Predicate<object>((object a) => ((IFrostyMod)a).ModDetails.Title.ToLower().Contains(availableModsFilterTextBox.Text.ToLower()));
+         }
+@@ -1973,7 +2677,7 @@ namespace FrostyModManager
+             availableModsList.SelectedIndex = -1;
+ 
+             IFrostyMod selectedMod = collectionModsList.SelectedItem as IFrostyMod;
+-            selectedPack.AddMod(selectedMod);
++            AddModFromUser(selectedMod);
+             appliedModsList.Items.Refresh();
+ 
+             // focus on tab item
 diff --git a/FrostyModManager/Windows/PintWindow.xaml b/FrostyModManager/Windows/PintWindow.xaml
 new file mode 100644
 index 0000000..d6f521a
