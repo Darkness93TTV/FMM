@@ -1,4 +1,6 @@
-# QuickInstall
+# Frosty Mod Manager - Darkness93_TTV Custom
+
+## Quick install
 
 Check Releases (ModTesting Tag) and Download the ZIP from there
 
