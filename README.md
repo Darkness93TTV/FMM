@@ -16,6 +16,7 @@ If you have cache or other issues, try instead running FrostyModManager.exe as a
 Click "Instructions" for a breakdown of the new features I added, otherwise here's a quick breakdown;
 
 - 1 minute launch time after flipping mods or adding new ones relaunching, tested on my gaming rig
+- SDK creation actually completes, helping with stability of running mods
 - Drag & Drop functionality for Applied Mods, with a horizontal line showing where the placement will go
 - Actions Tab loads quicker
 - Hold shift + click to bulk select mods, also for drag&dropping
