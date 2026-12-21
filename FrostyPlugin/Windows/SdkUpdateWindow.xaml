@@ -92,7 +92,7 @@
             </StackPanel>
 
             <TextBlock x:Name="failMessage" Text="" Foreground="{StaticResource FontColor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 40"/>
-            <TextBlock x:Name="successMessage" Text="SDK was successfully created. Click finish to restart the Frosty Editor" Foreground="{StaticResource FontColor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 40" Visibility="Collapsed"/>
+            <TextBlock x:Name="successMessage" Text="SDK was successfully created. Click Finish and the app will reopen in a few seconds." Foreground="{StaticResource FontColor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 40" Visibility="Collapsed"/>
             
             <Grid Grid.Row="1" Margin="4">
                 <Grid.ColumnDefinitions>

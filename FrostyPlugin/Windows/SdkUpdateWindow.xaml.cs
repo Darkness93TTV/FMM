@@ -62,6 +62,9 @@ namespace Frosty.Core.Windows
         public string ProfileName => ProfilesLibrary.DisplayName;
         private SdkUpdateTask failedTask = null;
 
+        // seconds to wait before the relaunched instance starts
+        private const int RestartDelaySeconds = 4;
+
         public SdkUpdateWindow(Window owner)
         {
             InitializeComponent();
@@ -106,9 +109,66 @@ namespace Frosty.Core.Windows
 
         private void FinishButton_Click(object sender, RoutedEventArgs e)
         {
+            if (failedTask == null)
+                ScheduleRestart();
+
             Application.Current.Shutdown();
             DialogResult = true;
             Close();
+        }
+
+        /// <summary>
+        /// Relaunches the host application a few seconds after this instance exits, so the
+        /// freshly generated SDK is loaded by a clean process. The current working
+        /// directory is reused so relative paths (caches, profiles, mods) resolve the same
+        /// way they did for this session.
+        /// </summary>
+        private void ScheduleRestart()
+        {
+            try
+            {
+                string exePath = null;
+                try
+                {
+                    exePath = Process.GetCurrentProcess().MainModule?.FileName;
+                }
+                catch
+                {
+                    // fall through to the entry assembly below
+                }
+
+                if (string.IsNullOrEmpty(exePath))
+                    exePath = System.Reflection.Assembly.GetEntryAssembly()?.Location;
+
+                if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
+                    return;
+
+                string workingDirectory = Environment.CurrentDirectory;
+                if (string.IsNullOrEmpty(workingDirectory) || !Directory.Exists(workingDirectory))
+                    workingDirectory = Path.GetDirectoryName(exePath);
+
+                // cmd.exe outlives this process. It waits a few seconds so the old instance
+                // can release its caches and file handles, then starts a new one. cmd runs in
+                // the current working directory and start passes that on, so relative paths
+                // resolve the same way. Child processes inherit this process's token, so an
+                // elevated session restarts elevated.
+                string arguments = string.Format(
+                    "/c ping -n {0} 127.0.0.1 >nul & start \"\" \"{1}\"",
+                    RestartDelaySeconds + 1, exePath);
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = arguments,
+                    WorkingDirectory = workingDirectory,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+            }
+            catch
+            {
+                // restarting is best effort; the app can still be started by hand
+            }
         }
 
         /// <summary>

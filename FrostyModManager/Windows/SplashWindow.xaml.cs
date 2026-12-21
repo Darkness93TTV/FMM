@@ -113,6 +113,7 @@ namespace FrostyModManager.Windows
                 {
                     // requires updating
                     SdkUpdateWindow sdkWin = new SdkUpdateWindow(this);
+                    sdkWin.Title = "Frosty Mod Manager - Darkness93_TTV Custom";
                     sdkWin.ShowDialog();
                 }
             }
