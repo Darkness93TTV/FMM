@@ -97,6 +97,7 @@
                 <TextBlock HorizontalAlignment="Center" Margin="0 6 0 0">
                     <Hyperlink x:Name="openFolderLink" Click="OpenFolderLink_Click" Foreground="{StaticResource FontColor}">Open FMM Folder</Hyperlink>
                 </TextBlock>
+                <TextBlock x:Name="closeGameNote" Text="If modding with EABF2, you can now close BF2 again, as you will be relaunching it via FMM instead" Foreground="{StaticResource FontColor}" FontSize="11" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="420" Margin="0 10 0 0"/>
             </StackPanel>
             
             <Grid Grid.Row="1" Margin="4">
