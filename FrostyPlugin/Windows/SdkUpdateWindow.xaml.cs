@@ -61,9 +61,7 @@ namespace Frosty.Core.Windows
     {
         public string ProfileName => ProfilesLibrary.DisplayName;
         private SdkUpdateTask failedTask = null;
-
-        // seconds to wait before the relaunched instance starts
-        private const int RestartDelaySeconds = 4;
+        private bool appFolderOpened = false;
 
         public SdkUpdateWindow(Window owner)
         {
@@ -102,73 +100,85 @@ namespace Frosty.Core.Windows
                 }
             }
 
-            successMessage.Visibility = (failedTask == null) ? Visibility.Visible : Visibility.Collapsed;
+            successPanel.Visibility = (failedTask == null) ? Visibility.Visible : Visibility.Collapsed;
             failMessage.Text = (failedTask != null) ? failedTask.FailMessage : "";
             finishButton.IsEnabled = true;
         }
 
         private void FinishButton_Click(object sender, RoutedEventArgs e)
         {
-            if (failedTask == null)
-                ScheduleRestart();
+            if (failedTask == null && !appFolderOpened)
+                OpenAppFolder();
 
             Application.Current.Shutdown();
             DialogResult = true;
             Close();
         }
 
+        private void OpenFolderLink_Click(object sender, RoutedEventArgs e)
+        {
+            OpenAppFolder();
+        }
+
         /// <summary>
-        /// Relaunches the host application a few seconds after this instance exits, so the
-        /// freshly generated SDK is loaded by a clean process. The current working
-        /// directory is reused so relative paths (caches, profiles, mods) resolve the same
-        /// way they did for this session.
+        /// Opens the folder the app was started from so the manager can be started again by
+        /// double clicking its executable. Nothing is launched from here, so no second
+        /// process interferes with this one.
         /// </summary>
-        private void ScheduleRestart()
+        private void OpenAppFolder()
         {
             try
             {
-                string exePath = null;
-                try
-                {
-                    exePath = Process.GetCurrentProcess().MainModule?.FileName;
-                }
-                catch
-                {
-                    // fall through to the entry assembly below
-                }
-
-                if (string.IsNullOrEmpty(exePath))
-                    exePath = System.Reflection.Assembly.GetEntryAssembly()?.Location;
-
-                if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
+                string folder = GetAppFolder();
+                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
                     return;
-
-                string workingDirectory = Environment.CurrentDirectory;
-                if (string.IsNullOrEmpty(workingDirectory) || !Directory.Exists(workingDirectory))
-                    workingDirectory = Path.GetDirectoryName(exePath);
-
-                // cmd.exe outlives this process. It waits a few seconds so the old instance
-                // can release its caches and file handles, then starts a new one. cmd runs in
-                // the current working directory and start passes that on, so relative paths
-                // resolve the same way. Child processes inherit this process's token, so an
-                // elevated session restarts elevated.
-                string arguments = string.Format(
-                    "/c ping -n {0} 127.0.0.1 >nul & start \"\" \"{1}\"",
-                    RestartDelaySeconds + 1, exePath);
 
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "cmd.exe",
-                    Arguments = arguments,
-                    WorkingDirectory = workingDirectory,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
+                    FileName = folder,
+                    UseShellExecute = true
                 });
+                appFolderOpened = true;
             }
             catch
             {
-                // restarting is best effort; the app can still be started by hand
+                // opening the folder is best effort
             }
+        }
+
+        /// <summary>
+        /// The folder the app was launched from when it still holds the executable,
+        /// otherwise the folder the executable lives in.
+        /// </summary>
+        private static string GetAppFolder()
+        {
+            string exePath = null;
+            try
+            {
+                exePath = Process.GetCurrentProcess().MainModule?.FileName;
+            }
+            catch
+            {
+                // fall through to the entry assembly below
+            }
+
+            if (string.IsNullOrEmpty(exePath))
+                exePath = System.Reflection.Assembly.GetEntryAssembly()?.Location;
+
+            string workingDirectory = Environment.CurrentDirectory;
+
+            if (!string.IsNullOrEmpty(exePath))
+            {
+                string exeFolder = Path.GetDirectoryName(exePath);
+                if (!string.IsNullOrEmpty(workingDirectory) && Directory.Exists(workingDirectory)
+                    && File.Exists(Path.Combine(workingDirectory, Path.GetFileName(exePath))))
+                    return workingDirectory;
+
+                if (!string.IsNullOrEmpty(exeFolder) && Directory.Exists(exeFolder))
+                    return exeFolder;
+            }
+
+            return workingDirectory;
         }
 
         /// <summary>

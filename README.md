@@ -3,7 +3,7 @@
 Check Releases (ModTesting Tag) and Download the ZIP from there
 
 After extraction, first move your mods folder from previous Frosty mod folder if present, then double click FrostyModManager.exe
-Let it write to the cache (EBC) and other steps like the CHUNK file (may take a while depending on previous mod management, for me this was about 10 mins), then it will prompt to open BF2 normally for it to update the SDK. Do this, then it will say it will reopen Frosty once patched. It doesn't, so you can do this yourself.
+Let it write to the cache (EBC) and other steps like the CHUNK file (may take a while depending on previous mod management, for me this was about 10 mins), then it will prompt to open BF2 normally for it to update the SDK. Do this, then it will direct you to the current folder so you can open Frosty Mod Manager from there.
 
 Upon opening, you should see your existing ModPacks still and extra features, so can try launching or re-arranging mods if you like.
 
