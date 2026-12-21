@@ -100,8 +100,28 @@ namespace Frosty.Core.Windows
                 }
             }
 
-            successPanel.Visibility = (failedTask == null) ? Visibility.Visible : Visibility.Collapsed;
+            // The success text replaces the task list only when the user asks for it,
+            // so it can never sit on top of the finished task list.
+            successPanel.Visibility = Visibility.Collapsed;
             failMessage.Text = (failedTask != null) ? failedTask.FailMessage : "";
+
+            if (failedTask == null)
+            {
+                proceedButton.Visibility = Visibility.Visible;
+                finishButton.IsEnabled = false;
+            }
+            else
+            {
+                proceedButton.Visibility = Visibility.Collapsed;
+                finishButton.IsEnabled = true;
+            }
+        }
+
+        private void ProceedButton_Click(object sender, RoutedEventArgs e)
+        {
+            tasksPanel.Visibility = Visibility.Collapsed;
+            proceedButton.Visibility = Visibility.Collapsed;
+            successPanel.Visibility = Visibility.Visible;
             finishButton.IsEnabled = true;
         }
 

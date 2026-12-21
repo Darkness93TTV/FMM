@@ -51,7 +51,7 @@
                 <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
 
-            <StackPanel Orientation="Vertical" Margin="10" >
+            <StackPanel x:Name="tasksPanel" Orientation="Vertical" Margin="10" >
                 <TextBlock Text="Executing the following tasks:" Foreground="{StaticResource FontColor}"/>
                 <ListBox x:Name="tasksListBox" Margin="0 10 0 0" >
                     <ListBox.ItemTemplate>
@@ -107,6 +107,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!--<Button Grid.Column="0" x:Name="quitButton" Content="Quit" Width="50" Height="22" HorizontalAlignment="Left" />-->
+                <Button Grid.Column="0" x:Name="proceedButton" Content="Proceed" Width="60" Height="22" HorizontalAlignment="Left" Visibility="Collapsed" Click="ProceedButton_Click" />
                 <Button Grid.Column="1" x:Name="finishButton" Content="Finish" Width="50" Height="22" HorizontalAlignment="Right" Click="FinishButton_Click" IsEnabled="False" />
             </Grid>
         </Grid>
