@@ -1787,12 +1787,36 @@ namespace FrostyModManager
 
         private void undoButton_Click(object sender, RoutedEventArgs e)
         {
+            PerformUndo();
+        }
+
+        private bool PerformUndo()
+        {
             if (selectedPack == null || !selectedPack.UndoLastMove())
-                return;
+                return false;
 
             appliedModsList.Items.Refresh();
             appliedModsList.SelectedItems.Clear();
             updateAppliedModButtons();
+            return true;
+        }
+
+        // Ctrl+Z undoes the last mod move from anywhere in the main window.
+        // Text boxes keep their own Ctrl+Z, so typing is left alone.
+        private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Z || Keyboard.Modifiers != ModifierKeys.Control)
+                return;
+
+            if (Keyboard.FocusedElement is TextBox || Keyboard.FocusedElement is PasswordBox)
+                return;
+
+            ComboBox comboBox = Keyboard.FocusedElement as ComboBox;
+            if (comboBox != null && comboBox.IsEditable)
+                return;
+
+            PerformUndo();
+            e.Handled = true;
         }
 
         private void pintButton_Click(object sender, RoutedEventArgs e)

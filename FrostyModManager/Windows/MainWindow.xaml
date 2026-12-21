@@ -15,6 +15,7 @@
                    Icon="/FrostyModManager;component/AppIcon.ico"
                    FrostyLoaded="FrostyWindow_FrostyLoaded"
                    Closing="FrostyWindow_Closing"
+                   PreviewKeyDown="MainWindow_PreviewKeyDown"
                    AllowDrop="True"
                    Drop="FrostyWindow_Drop">
     <ctrl:FrostyWindow.Resources>
